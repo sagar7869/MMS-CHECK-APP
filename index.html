@@ -249,6 +249,8 @@
             flex-wrap: wrap;
         }
         .zoom-controls { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-left:auto; }
+        .pdf-page-indicator { color:#dcecff; font-size:11px; font-weight:700; white-space:nowrap; }
+        .pdf-hidden-control { display:none !important; }
         .zoom-btn { background:linear-gradient(145deg,#2387d0,#125b9b); color:#fff; border:1px solid rgba(255,255,255,.24); width:54px; min-width:54px; height:48px; padding:0; border-radius:13px; font-weight:800; font-size:30px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 3px 9px rgba(0,0,0,.28); touch-action:manipulation; user-select:none; }
         .zoom-btn:active { transform:scale(.94); background:#0d4e86; }
         .zoom-btn:hover { background:#1565C0; }
@@ -552,6 +554,7 @@
             .spec-box { padding: 9px; }
             .pdf-toolbar { justify-content:space-between; gap:8px; padding:9px 12px; min-height:68px; }
             .pdf-toolbar .pdf-status { flex:1 1 auto; min-width:0; font-size:11px; }
+            .pdf-page-indicator { font-size:10px; }
             .zoom-controls { gap:12px; margin-left:auto; }
             .zoom-btn { width:56px; min-width:56px; height:50px; font-size:32px; border-radius:13px; }
             .online-badge { right: 9px; bottom: 9px; font-size: 10px; }
@@ -735,6 +738,9 @@
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
                             <span class="pdf-status" id="pdfStatus">Loading drawing…</span>
+                            <span id="pdfPageLabel" class="pdf-page-indicator">— / —</span>
+                            <button class="pdf-hidden-control" id="pdfPrevPage" onclick="changePdfPage(-1)" disabled aria-hidden="true" tabindex="-1">Previous page</button>
+                            <button class="pdf-hidden-control" id="pdfNextPage" onclick="changePdfPage(1)" disabled aria-hidden="true" tabindex="-1">Next page</button>
                             <div class="zoom-controls" aria-label="Drawing zoom controls">
                                 <button class="zoom-btn zoom-out" type="button" aria-label="Zoom out" onclick="changePdfZoom(-1)">−</button>
                                 <button class="zoom-btn zoom-in" type="button" aria-label="Zoom in" onclick="changePdfZoom(1)">+</button>
@@ -1270,6 +1276,24 @@
         pdfViewportElement.addEventListener('pointerup', stopPdfPan);
         pdfViewportElement.addEventListener('pointercancel', stopPdfPan);
         pdfViewportElement.addEventListener('lostpointercapture', stopPdfPan);
+
+        // On touch screens, swipe left/right to move between drawing pages.
+        let pdfTouchStart = null;
+        pdfViewportElement.addEventListener('touchstart', (event) => {
+            if (event.touches.length !== 1) { pdfTouchStart = null; return; }
+            const touch = event.touches[0];
+            pdfTouchStart = { x: touch.clientX, y: touch.clientY };
+        }, { passive: true });
+        pdfViewportElement.addEventListener('touchend', (event) => {
+            if (!pdfTouchStart || !pdfUsingJs || !event.changedTouches.length) return;
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - pdfTouchStart.x;
+            const dy = touch.clientY - pdfTouchStart.y;
+            pdfTouchStart = null;
+            if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                changePdfPage(dx < 0 ? 1 : -1);
+            }
+        }, { passive: true });
 
         window.addEventListener('resize', () => {
             if (pdfDoc && pdfUsingJs && (pdfFitMode === 'width' || pdfFitMode === 'page')) fitPdf(pdfFitMode);
