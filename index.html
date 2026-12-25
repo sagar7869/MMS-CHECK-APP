@@ -504,6 +504,7 @@
             if (!clean) return '';
             let upperClean = clean.toUpperCase();
             if (category === 'Purline' && purlineShortcuts[upperClean]) return purlineShortcuts[upperClean];
+            if (category === 'Bracing' && !upperClean.startsWith('BRAC-')) return 'BRAC-' + upperClean;
             let tableName = tableMapping[category] || category.toLowerCase();
             const prefix = tablePrefixes[tableName] || '';
             if (prefix && !upperClean.startsWith(prefix)) return prefix + upperClean;
@@ -766,6 +767,11 @@
                 }
             } else {
                 let query = resolveItemCode(category, rawQuery);
+                if (category === 'LA' && query.toUpperCase().startsWith('BRAC-')) {
+                    msgBox.style.display = 'block';
+                    msgBox.innerHTML = '<span class="error">⚠️ BRAC-0029 is listed under Bracing. Please select Bracing category.</span>';
+                    return;
+                }
                 msgBox.style.display = 'block';
                 msgBox.innerHTML = '⚡ Fetching data for <b>' + query + '</b> from Supabase...';
 
