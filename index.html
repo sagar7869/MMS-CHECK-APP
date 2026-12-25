@@ -1298,7 +1298,15 @@
             resetZoom();
         }
 
-        function onCategoryChange() { clearSearch(); }
+        function onCategoryChange() {
+            clearSearch();
+            const category = document.getElementById('sheetSelect').value;
+            const msgBox = document.getElementById('msgBox');
+            if (!category) return;
+            msgBox.style.display = 'block';
+            msgBox.textContent = category + ' selected. Select an item code or type a code, then tap Search.';
+            searchInput.focus();
+        }
 
         function clearSearch() {
             searchInput.value = '';
@@ -1596,6 +1604,20 @@
             });
             tbody.innerHTML = html;
         }
+
+        // Never leave the user with a silent screen if a UI/search handler fails.
+        window.addEventListener('error', function(event) {
+            const box = document.getElementById('msgBox');
+            if (!box) return;
+            box.style.display = 'block';
+            box.textContent = 'App error: ' + (event.message || 'Unknown JavaScript error');
+        });
+        window.addEventListener('unhandledrejection', function(event) {
+            const box = document.getElementById('msgBox');
+            if (!box) return;
+            box.style.display = 'block';
+            box.textContent = 'Request failed: ' + (event.reason?.message || String(event.reason || 'Unknown error'));
+        });
     </script>
 </body>
 </html>
