@@ -297,9 +297,9 @@
                             <a id="externalPdfLink" href="" target="_blank" class="zoom-btn" style="background: #2E7D32;">📥 Download PDF</a>
                             <button class="zoom-btn" onclick="toggleFullscreen()" id="fsToggleBtn">⛶ Full Screen</button>
                         </div>
-                        <div class="pdf-viewport" id="pdfViewport">
+                        <div class="pdf-viewport" id="pdfViewport" tabindex="0">
                             <div class="pdf-stage" id="pdfStage">
-                                <iframe id="pdfFrame" src=""></iframe>
+                                <iframe id="pdfFrame" src="" tabindex="0" title="Engineering drawing PDF"></iframe>
                             </div>
                         </div>
                     </div>
@@ -623,15 +623,34 @@
             if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
         }
 
-        document.getElementById('pdfFrame').addEventListener('load', () => {
-            const frame = document.getElementById('pdfFrame');
-            if (frame) {
-                frame.style.width = '100%';
-                frame.style.height = '100%';
-                // Keep keyboard navigation ready on the embedded viewer after it loads.
-                window.setTimeout(() => {
-                    if (document.getElementById('pdfTab').classList.contains('active')) frame.focus();
-                }, 250);
+        const pdfFrameElement = document.getElementById('pdfFrame');
+        const pdfViewportElement = document.getElementById('pdfViewport');
+
+        function focusEmbeddedPdfViewer() {
+            if (!pdfFrameElement || !activePdfViewerUrl) return;
+            if (!document.getElementById('pdfTab').classList.contains('active')) return;
+            pdfFrameElement.focus({ preventScroll: true });
+        }
+
+        pdfFrameElement.addEventListener('load', () => {
+            pdfFrameElement.style.width = '100%';
+            pdfFrameElement.style.height = '100%';
+            // Focus the original Drive viewer without changing its rendering or zoom quality.
+            window.setTimeout(focusEmbeddedPdfViewer, 250);
+        });
+
+        // Make arrow-key navigation ready as soon as the pointer enters the PDF area.
+        // The Drive viewer is cross-origin, so its internal scrollbar cannot be manipulated
+        // by the parent page; focusing the iframe is the safe supported hand-off.
+        pdfFrameElement.addEventListener('pointerenter', focusEmbeddedPdfViewer);
+        pdfViewportElement.addEventListener('pointerdown', focusEmbeddedPdfViewer);
+        pdfViewportElement.addEventListener('focus', focusEmbeddedPdfViewer);
+
+        document.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            if (!activePdfViewerUrl || !document.getElementById('pdfTab').classList.contains('active')) return;
+            if (document.activeElement === pdfViewportElement) {
+                focusEmbeddedPdfViewer();
             }
         });
 
