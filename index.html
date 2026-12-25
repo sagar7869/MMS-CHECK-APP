@@ -788,7 +788,80 @@
             .pdf-wrapper { height: 78vh; min-height: 580px; }
         }
 
-</style>
+
+        /* DISTINCT COLOURS FOR SPECIFICATION GROUPS AND FIELD LABEL/VALUE */
+        #structuredSpecsContainer .spec-section {
+            border-color: #c9d9e9;
+            border-left-width: 4px;
+            border-right-width: 1px;
+            background: #f8fbff;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(1) {
+            --group-accent: #1976d2;
+            --group-soft: #e8f2ff;
+            --group-border: #c6ddf8;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(2) {
+            --group-accent: #00897b;
+            --group-soft: #e4f5f1;
+            --group-border: #b9e1d9;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(3) {
+            --group-accent: #8e5ab5;
+            --group-soft: #f2eafa;
+            --group-border: #ddc9ed;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(4) {
+            --group-accent: #c07818;
+            --group-soft: #fff2df;
+            --group-border: #f0d6ad;
+        }
+        #structuredSpecsContainer .spec-section .section-title {
+            color: var(--group-accent, #245b89);
+            border-bottom-color: var(--group-border, #dce8f3);
+        }
+        #structuredSpecsContainer .spec-section .spec-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            background: #fff;
+            border: 1px solid var(--group-border, #e1e8f0);
+            border-radius: 8px;
+            padding: 7px 8px;
+        }
+        #structuredSpecsContainer .spec-section .spec-label {
+            display: inline-flex;
+            align-self: flex-start;
+            max-width: 100%;
+            width: fit-content;
+            padding: 3px 7px;
+            margin: 0;
+            border-radius: 5px;
+            background: var(--group-soft, #e8f2ff);
+            color: var(--group-accent, #245b89);
+            font-size: 8.5px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        #structuredSpecsContainer .spec-section .spec-val {
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 5px 7px;
+            border-radius: 5px;
+            background: #f4f6f9;
+            color: #172b40;
+            font-size: 11.5px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 640px) {
+            #structuredSpecsContainer .spec-section .spec-box { gap: 4px; padding: 6px; }
+            #structuredSpecsContainer .spec-section .spec-label { font-size: 8px; }
+            #structuredSpecsContainer .spec-section .spec-val { font-size: 10.5px; }
+        }
+
+    </style>
 </head>
 <body>
     <!-- LIVE ONLINE USERS CORNER BADGE -->
