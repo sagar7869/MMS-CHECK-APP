@@ -673,8 +673,10 @@
                 const loadingTask = window.pdfjsLib.getDocument({
                     url: fetchUrl,
                     withCredentials: false,
-                    disableRange: true,
-                    disableStream: true
+                    disableRange: false,
+                    disableStream: true,
+                    disableAutoFetch: true,
+                    rangeChunkSize: 256 * 1024
                 });
                 pdfDoc = await loadingTask.promise;
                 pdfUsingJs = true;
