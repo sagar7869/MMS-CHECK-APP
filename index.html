@@ -920,15 +920,19 @@
             overflow-wrap: anywhere;
         }
 
-        /* Individual field cards: label and value use matching but clearly separated shades */
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+1) { --field-border:#c9dcf4; --field-label-bg:#dcecff; --field-label-text:#15548f; --field-value-bg:#f0f6ff; --field-value-text:#173f68; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+2) { --field-border:#b9e1d9; --field-label-bg:#d8f2ec; --field-label-text:#116b60; --field-value-bg:#effaf7; --field-value-text:#14594f; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+3) { --field-border:#ddc9ed; --field-label-bg:#ece2fb; --field-label-text:#603b96; --field-value-bg:#f7f2ff; --field-value-text:#4d3476; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+4) { --field-border:#f0d6ad; --field-label-bg:#ffedcc; --field-label-text:#895711; --field-value-bg:#fff8eb; --field-value-text:#67430f; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+5) { --field-border:#b9dfe8; --field-label-bg:#d9f1f6; --field-label-text:#176477; --field-value-bg:#effafd; --field-value-text:#174d5d; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+6) { --field-border:#efcbd5; --field-label-bg:#fbe5eb; --field-label-text:#963e58; --field-value-bg:#fff3f6; --field-value-text:#743347; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+7) { --field-border:#d4dfb5; --field-label-bg:#edf4d9; --field-label-text:#5c7025; --field-value-bg:#f7faed; --field-value-text:#46551f; }
-        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+8) { --field-border:#d2d5ed; --field-label-bg:#e7e9fb; --field-label-text:#4e5597; --field-value-bg:#f4f5ff; --field-value-text:#383f79; }
+        /* Colour only individual field subheadings; keep all specification data black */
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+1) { --field-border:#c9dcf4; --field-label-bg:#dcecff; --field-label-text:#15548f; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+2) { --field-border:#b9e1d9; --field-label-bg:#d8f2ec; --field-label-text:#116b60; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+3) { --field-border:#ddc9ed; --field-label-bg:#ece2fb; --field-label-text:#603b96; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+4) { --field-border:#f0d6ad; --field-label-bg:#ffedcc; --field-label-text:#895711; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+5) { --field-border:#b9dfe8; --field-label-bg:#d9f1f6; --field-label-text:#176477; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+6) { --field-border:#efcbd5; --field-label-bg:#fbe5eb; --field-label-text:#963e58; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+7) { --field-border:#d4dfb5; --field-label-bg:#edf4d9; --field-label-text:#5c7025; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+8) { --field-border:#d2d5ed; --field-label-bg:#e7e9fb; --field-label-text:#4e5597; }
+        #structuredSpecsContainer .spec-section .spec-val {
+            background: #fff;
+            color: #111827;
+        }
 
         @media (max-width: 640px) {
             #structuredSpecsContainer .spec-section .section-title { font-size: 10px; padding: 6px 8px; }
