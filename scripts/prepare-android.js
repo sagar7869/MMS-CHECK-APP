@@ -19,11 +19,11 @@ let java = fs.readFileSync(mainActivity, 'utf8');
 if (!java.includes('WindowCompat.setDecorFitsSystemWindows')) {
   java = java.replace(
     /import com\.getcapacitor\.BridgeActivity;/,
-    'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport androidx.core.view.WindowCompat;'
+    'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport androidx.core.view.ViewCompat;\nimport androidx.core.view.WindowCompat;\nimport androidx.core.view.WindowInsetsCompat;'
   );
   java = java.replace(
     /public class MainActivity extends BridgeActivity\s*\{/,
-    'public class MainActivity extends BridgeActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);\n        getWindow().setStatusBarColor(Color.rgb(13, 49, 87));\n        getWindow().getDecorView().setSystemUiVisibility(0);\n    }'
+    'public class MainActivity extends BridgeActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);\n        getWindow().setStatusBarColor(Color.rgb(13, 49, 87));\n        getWindow().getDecorView().setSystemUiVisibility(0);\n        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (view, windowInsets) -> {\n            androidx.core.graphics.Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());\n            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);\n            return windowInsets;\n        });\n        ViewCompat.requestApplyInsets(findViewById(android.R.id.content));\n    }'
   );
   fs.writeFileSync(mainActivity, java);
 }
