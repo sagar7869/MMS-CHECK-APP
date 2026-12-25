@@ -78,7 +78,7 @@ jobs:
         run: |
           mkdir -p release
           cp android/app/build/outputs/apk/debug/app-debug.apk release/Solar-MMS.apk
-          test -s release/SolarSquare-Structure-Portal.apk
+          test -s release/Solar-MMS.apk
 
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
@@ -86,4 +86,4 @@ jobs:
           tag_name: android-v1.0.${{ github.run_number }}
           name: Solar MMS Android v1.0.${{ github.run_number }}
           generate_release_notes: true
-          files: release/SolarSquare-Structure-Portal.apk
+          files: release/Solar-MMS.apk
