@@ -585,15 +585,20 @@
             if (!baseWidth || !baseHeight) return;
 
             const scale = currentWidthPercent / 100;
-            // Keep the iframe at the viewport's real size and scale its visual content.
-            // The surrounding stage grows with it, providing a real two-axis scroll area.
-            stage.style.width = Math.round(baseWidth * scale) + 'px';
-            stage.style.height = Math.round(baseHeight * scale) + 'px';
-            frame.style.width = baseWidth + 'px';
-            frame.style.height = baseHeight + 'px';
+            // Enlarge the iframe's real viewport instead of applying CSS transforms.
+            // Google Drive can then re-render the vector PDF at the requested size,
+            // keeping text and linework sharp while the outer viewport handles panning.
+            const scaledWidth = Math.round(baseWidth * scale);
+            const scaledHeight = Math.round(baseHeight * scale);
+            stage.style.width = scaledWidth + 'px';
+            stage.style.height = scaledHeight + 'px';
+            frame.style.position = 'absolute';
+            frame.style.left = '0';
+            frame.style.top = '0';
+            frame.style.width = scaledWidth + 'px';
+            frame.style.height = scaledHeight + 'px';
             frame.style.maxWidth = 'none';
-            frame.style.transformOrigin = 'top left';
-            frame.style.transform = 'scale(' + scale + ')';
+            frame.style.transform = 'none';
 
             if (scale === 1) {
                 viewport.scrollLeft = 0;
