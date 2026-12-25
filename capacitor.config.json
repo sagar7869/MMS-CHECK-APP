@@ -1,6 +1,6 @@
 {
   "appId": "com.solarsquare.structureportal",
-  "appName": "SolarSquare Structure Portal",
+  "appName": "Solar MMS",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
