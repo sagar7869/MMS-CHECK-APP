@@ -862,9 +862,12 @@
         }
 
 
-        /* DESCRIPTION SPEC GROUPS — DISTINCT COLOURS FOR QUICK SCANNING */
+        /* DESCRIPTION FIELD CARDS — EACH INDIVIDUAL LABEL AND VALUE GETS ITS OWN COLOUR */
         #structuredSpecsContainer .spec-section {
-            border-width: 1px 1px 1px 4px;
+            background: #fff;
+            border: 1px solid #dce4ed;
+            border-left: 3px solid #9aaabd;
+            border-radius: 9px;
             box-shadow: 0 2px 8px rgba(28, 49, 72, .045);
         }
         #structuredSpecsContainer .spec-section .section-title {
@@ -875,94 +878,63 @@
             margin: 0 0 8px;
             border: 0;
             border-radius: 6px;
+            color: #34465a;
+            background: #edf1f5;
             font-size: 10.5px;
             letter-spacing: .35px;
         }
         #structuredSpecsContainer .spec-section .spec-box {
-            border-width: 1px;
+            background: #fff;
+            border: 1px solid var(--field-border, #dce4ed);
+            border-radius: 8px;
             box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+            padding: 7px 8px;
         }
         #structuredSpecsContainer .spec-section .spec-label {
+            display: inline-flex;
+            align-self: flex-start;
+            max-width: 100%;
+            width: fit-content;
+            padding: 3px 7px;
+            margin: 0;
+            border-radius: 5px;
+            background: var(--field-label-bg, #eaf0f6);
+            color: var(--field-label-text, #34506b);
+            font-size: 8.5px;
+            line-height: 1.35;
             font-weight: 750;
-            letter-spacing: .3px;
+            letter-spacing: .2px;
+            overflow-wrap: anywhere;
         }
         #structuredSpecsContainer .spec-section .spec-val {
+            display: block;
+            width: 100%;
+            margin: 5px 0 0;
+            padding: 6px 7px;
+            border-radius: 5px;
+            background: var(--field-value-bg, #f4f6f9);
+            color: var(--field-value-text, #172b40);
+            font-size: 11.5px;
+            line-height: 1.35;
             font-weight: 800;
+            overflow-wrap: anywhere;
         }
 
-        /* Basic Description & Length — blue */
-        #structuredSpecsContainer .spec-section:nth-child(1) {
-            background: #f3f8ff;
-            border-color: #c9dcf4;
-            border-left-color: #2878c7;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(1) .section-title {
-            color: #15548f;
-            background: #dcecff;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(1) .spec-box {
-            background: #fff;
-            border-color: #d6e6f8;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(1) .spec-label { color: #55799e; }
-        #structuredSpecsContainer .spec-section:nth-child(1) .spec-val { color: #173f68; }
-
-        /* Base Plate Details — teal */
-        #structuredSpecsContainer .spec-section:nth-child(2) {
-            background: #f0faf8;
-            border-color: #c5e8e1;
-            border-left-color: #159782;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(2) .section-title {
-            color: #116b60;
-            background: #d8f2ec;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(2) .spec-box {
-            background: #fff;
-            border-color: #d1ebe5;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(2) .spec-label { color: #4e827a; }
-        #structuredSpecsContainer .spec-section:nth-child(2) .spec-val { color: #14594f; }
-
-        /* Rib & Hole Details — purple */
-        #structuredSpecsContainer .spec-section:nth-child(3) {
-            background: #f8f5ff;
-            border-color: #ded2f4;
-            border-left-color: #8054bd;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(3) .section-title {
-            color: #603b96;
-            background: #ece2fb;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(3) .spec-box {
-            background: #fff;
-            border-color: #e6dcf7;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(3) .spec-label { color: #79639a; }
-        #structuredSpecsContainer .spec-section:nth-child(3) .spec-val { color: #4d3476; }
-
-        /* Other Data — warm amber */
-        #structuredSpecsContainer .spec-section:nth-child(4) {
-            background: #fff9ef;
-            border-color: #f1dfbd;
-            border-left-color: #c88722;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(4) .section-title {
-            color: #895711;
-            background: #ffedcc;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(4) .spec-box {
-            background: #fff;
-            border-color: #f3e5cc;
-        }
-        #structuredSpecsContainer .spec-section:nth-child(4) .spec-label { color: #987648; }
-        #structuredSpecsContainer .spec-section:nth-child(4) .spec-val { color: #67430f; }
+        /* Individual field cards: label and value use matching but clearly separated shades */
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+1) { --field-border:#c9dcf4; --field-label-bg:#dcecff; --field-label-text:#15548f; --field-value-bg:#f0f6ff; --field-value-text:#173f68; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+2) { --field-border:#b9e1d9; --field-label-bg:#d8f2ec; --field-label-text:#116b60; --field-value-bg:#effaf7; --field-value-text:#14594f; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+3) { --field-border:#ddc9ed; --field-label-bg:#ece2fb; --field-label-text:#603b96; --field-value-bg:#f7f2ff; --field-value-text:#4d3476; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+4) { --field-border:#f0d6ad; --field-label-bg:#ffedcc; --field-label-text:#895711; --field-value-bg:#fff8eb; --field-value-text:#67430f; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+5) { --field-border:#b9dfe8; --field-label-bg:#d9f1f6; --field-label-text:#176477; --field-value-bg:#effafd; --field-value-text:#174d5d; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+6) { --field-border:#efcbd5; --field-label-bg:#fbe5eb; --field-label-text:#963e58; --field-value-bg:#fff3f6; --field-value-text:#743347; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+7) { --field-border:#d4dfb5; --field-label-bg:#edf4d9; --field-label-text:#5c7025; --field-value-bg:#f7faed; --field-value-text:#46551f; }
+        #structuredSpecsContainer .specs-grid .spec-box:nth-child(8n+8) { --field-border:#d2d5ed; --field-label-bg:#e7e9fb; --field-label-text:#4e5597; --field-value-bg:#f4f5ff; --field-value-text:#383f79; }
 
         @media (max-width: 640px) {
-            #structuredSpecsContainer .spec-section .section-title {
-                font-size: 10px;
-                padding: 6px 8px;
-            }
+            #structuredSpecsContainer .spec-section .section-title { font-size: 10px; padding: 6px 8px; }
+            #structuredSpecsContainer .spec-section .spec-box { gap: 4px; padding: 6px; }
+            #structuredSpecsContainer .spec-section .spec-label { font-size: 8px; }
+            #structuredSpecsContainer .spec-section .spec-val { font-size: 10.5px; }
         }
 
     </style>
