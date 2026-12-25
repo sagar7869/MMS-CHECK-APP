@@ -63,6 +63,7 @@ if (!/targetSdkVersion\s*=\s*\d+/.test(variables)) {
 variables = variables.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 34');
 fs.writeFileSync(variablesFile, variables);
 
+const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
 const manifestPath = path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!fs.existsSync(manifestPath)) throw new Error('AndroidManifest.xml not found.');
 let manifest = fs.readFileSync(manifestPath, 'utf8');
@@ -77,12 +78,14 @@ if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
 }
 fs.writeFileSync(manifestPath, manifest);
 
-// Remove Capacitor's generated default/scanner PNG launcher icons. They can take
-// precedence over the custom vector/adaptive resources on several Android launchers.
+// Remove generated default/scanner PNG launcher icons so the custom vector/adaptive
+// resources below are selected by both older and newer Android launchers.
 for (const file of walk(res)) {
-  if (/\\/mipmap-[^/]+\\/ic_launcher(?:_round)?\\.png$/.test(file)) fs.unlinkSync(file);
+  const parts = path.relative(res, file).split(path.sep);
+  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\\.png$/.test(parts[parts.length - 1])) {
+    fs.unlinkSync(file);
+  }
 }
-const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
 const write = (relative, content) => {
   const file = path.join(res, relative);
   fs.mkdirSync(path.dirname(file), { recursive: true });
