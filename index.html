@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-    <title>SolarSquare Structure Design Portal</title>
+    <title>Solar MMS</title>
     
     <!-- PWA MOBILE APP HEADERS -->
     <meta name="mobile-web-app-capable" content="yes">
@@ -748,7 +748,37 @@
             .pdf-toolbar { min-height:42px !important; padding:5px 7px !important; gap:5px !important; flex-wrap:nowrap !important; }
         }
 
-    </style>
+    
+        /* Solar MMS: compact side-by-side selectors, leaving more room for results */
+        @media (max-width: 640px) {
+            .search-card { padding: 8px; margin-bottom: 8px; }
+            .search-row {
+                display: grid !important;
+                grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr);
+                gap: 7px;
+                align-items: end;
+            }
+            .search-row > .search-group { min-width: 0 !important; width: 100%; }
+            .search-row > div:last-child {
+                grid-column: 1 / -1;
+                justify-content: flex-end;
+                width: 100%;
+            }
+            .search-row label { font-size: 9px; margin-bottom: 3px; }
+            .search-row select, .search-row input {
+                height: 36px; min-height: 36px; padding: 6px 8px;
+                font-size: 11px; border-radius: 7px;
+            }
+            .search-row select { padding-right: 24px; background-position: right 7px center; }
+            .search-row button { height: 34px; padding: 0 12px; font-size: 11px; }
+            .pdf-wrapper { height: 73vh !important; min-height: 440px !important; }
+            .pdf-toolbar { padding: 5px 7px !important; min-height: 38px !important; }
+        }
+        @media (min-width: 641px) {
+            .pdf-wrapper { height: 78vh; min-height: 580px; }
+        }
+
+</style>
 </head>
 <body>
     <!-- LIVE ONLINE USERS CORNER BADGE -->
