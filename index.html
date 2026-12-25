@@ -644,11 +644,11 @@
             if (fileIdMatch && fileIdMatch[1]) {
                 const fileId = fileIdMatch[1];
                 previewUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
-                fetchUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
-                downloadUrl = fetchUrl;
+                fetchUrl = 'https://pdf-drive-proxy.sagarherole05.workers.dev/?id=' + encodeURIComponent(fileId);
+                downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
             } else if (/drive\.google\.com/.test(source) && /\/preview(?:[?#]|$)/.test(source)) {
                 const idMatch = source.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-                if (idMatch) fetchUrl = 'https://drive.google.com/uc?export=download&id=' + idMatch[1];
+                if (idMatch) fetchUrl = 'https://pdf-drive-proxy.sagarherole05.workers.dev/?id=' + encodeURIComponent(idMatch[1]);
             }
 
             activePdfViewerUrl = previewUrl;
