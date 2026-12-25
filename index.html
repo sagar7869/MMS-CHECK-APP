@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#1565C0">
+    <meta name="theme-color" content="#0D3157">
     
     <!-- ICON & MANIFEST LINKS -->
     <link rel="manifest" href="./manifest.json">
@@ -248,8 +248,10 @@
             flex-shrink: 0;
             flex-wrap: wrap;
         }
-        .zoom-btn { background: var(--accent); color: #ffffff; border: none; height: 32px; padding: 0 10px; border-radius: 6px; font-weight: bold; font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; white-space: nowrap; text-decoration: none; }
-        .zoom-btn:hover { background: #1565C0; }
+        .zoom-controls { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-left:auto; }
+        .zoom-btn { background:linear-gradient(145deg,#2387d0,#125b9b); color:#fff; border:1px solid rgba(255,255,255,.24); width:54px; min-width:54px; height:48px; padding:0; border-radius:13px; font-weight:800; font-size:30px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 3px 9px rgba(0,0,0,.28); touch-action:manipulation; user-select:none; }
+        .zoom-btn:active { transform:scale(.94); background:#0d4e86; }
+        .zoom-btn:hover { background:#1565C0; }
 
         .pdf-viewport {
             position: relative;
@@ -535,7 +537,7 @@
             border: 1px solid rgba(255,255,255,.16);
         }
         @media (max-width: 640px) {
-            body { padding: 9px; }
+            body { padding: 9px; padding-top: max(9px, env(safe-area-inset-top)); }
             .header-card { padding: 16px 15px; min-height: 78px; border-radius: 12px; }
             .header-card h2 { font-size: 16px; line-height: 1.3; }
             .header-card p { font-size: 10px; line-height: 1.45; }
@@ -548,9 +550,10 @@
             .panel-body { padding: 11px; }
             .specs-grid { gap: 7px; }
             .spec-box { padding: 9px; }
-            .pdf-toolbar { justify-content: flex-start; gap: 5px; padding: 8px; }
-            .pdf-toolbar .pdf-status { flex-basis: 100%; margin-bottom: 2px; }
-            .zoom-btn { height: 31px; padding: 0 8px; font-size: 11px; }
+            .pdf-toolbar { justify-content:space-between; gap:8px; padding:9px 12px; min-height:68px; }
+            .pdf-toolbar .pdf-status { flex:1 1 auto; min-width:0; font-size:11px; }
+            .zoom-controls { gap:12px; margin-left:auto; }
+            .zoom-btn { width:56px; min-width:56px; height:50px; font-size:32px; border-radius:13px; }
             .online-badge { right: 9px; bottom: 9px; font-size: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -732,16 +735,10 @@
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
                             <span class="pdf-status" id="pdfStatus">Loading drawing…</span>
-                            <button class="zoom-btn" id="pdfPrevPage" onclick="changePdfPage(-1)" disabled>◀ Page</button>
-                            <span id="pdfPageLabel" style="color:#fff;font-size:11px;font-weight:700;">— / —</span>
-                            <button class="zoom-btn" id="pdfNextPage" onclick="changePdfPage(1)" disabled>Page ▶</button>
-                            <button class="zoom-btn" onclick="changePdfZoom(-0.2)">−</button>
-                            <button class="zoom-btn" onclick="changePdfZoom(0.2)">+</button>
-                            <button class="zoom-btn" onclick="fitPdf('width')">Fit Width</button>
-                            <button class="zoom-btn" onclick="fitPdf('page')">Fit Page</button>
-                            <button class="zoom-btn" onclick="resetPdfView()">100%</button>
-                            <a id="externalPdfLink" href="" target="_blank" class="zoom-btn" style="background: #2E7D32;">📥 Download PDF</a>
-                            <button class="zoom-btn" onclick="toggleFullscreen()" id="fsToggleBtn">⛶ Full Screen</button>
+                            <div class="zoom-controls" aria-label="Drawing zoom controls">
+                                <button class="zoom-btn zoom-out" type="button" aria-label="Zoom out" onclick="changePdfZoom(-1)">−</button>
+                                <button class="zoom-btn zoom-in" type="button" aria-label="Zoom in" onclick="changePdfZoom(1)">+</button>
+                            </div>
                         </div>
                         <div class="pdf-viewport" id="pdfViewport" tabindex="0">
                             <div class="pdf-stage" id="pdfStage">
@@ -1172,10 +1169,11 @@
             pdfViewportElement.scrollTop = 0;
         }
 
-        async function changePdfZoom(delta) {
+        async function changePdfZoom(direction) {
             if (!pdfDoc || !pdfUsingJs) return;
             pdfFitMode = 'manual';
-            pdfScale = Math.max(0.2, Math.min(5, pdfScale + delta));
+            const factor = direction > 0 ? 1.25 : 0.8;
+            pdfScale = Math.max(0.2, Math.min(8, pdfScale * factor));
             await renderPdfPage();
         }
 
