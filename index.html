@@ -566,7 +566,47 @@
 
         function resolveItemCode(category, rawVal) {
             let clean = rawVal.trim();
-            if (!clean) return         let activePdfViewerUrl = '';
+            if (!clean) return '';
+            let upperClean = clean.toUpperCase();
+            if (category === 'Purline' && purlineShortcuts[upperClean]) return purlineShortcuts[upperClean];
+            if (category === 'Bracing' && !upperClean.startsWith('BRAC-')) return 'BRAC-' + upperClean;
+            let tableName = tableMapping[category] || category.toLowerCase();
+            const prefix = tablePrefixes[tableName] || '';
+            if (prefix && !upperClean.startsWith(prefix)) return prefix + upperClean;
+            return clean;
+        }
+
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(btnElement) btnElement.classList.add('active');
+            if (tabId === 'pdfTab') requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
+        }
+
+        async function toggleFullscreen() {
+            const wrapper = document.getElementById('pdfWrapper');
+            const btn = document.getElementById('fsToggleBtn');
+            try {
+                if (!document.fullscreenElement) {
+                    if (wrapper.requestFullscreen) await wrapper.requestFullscreen();
+                    wrapper.classList.add('is-fullscreen');
+                    isFullscreenMode = true;
+                    btn.innerHTML = "❌ Exit Full Screen";
+                } else {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    wrapper.classList.remove('is-fullscreen');
+                    isFullscreenMode = false;
+                    btn.innerHTML = "⛶ Full Screen";
+                }
+            } catch (err) {
+                isFullscreenMode = !isFullscreenMode;
+                wrapper.classList.toggle('is-fullscreen', isFullscreenMode);
+                btn.innerHTML = isFullscreenMode ? "❌ Exit Full Screen" : "⛶ Full Screen";
+            }
+        }
+
+        let activePdfViewerUrl = '';
         let pdfDoc = null;
         let pdfPageNumber = 1;
         let pdfScale = 1;
