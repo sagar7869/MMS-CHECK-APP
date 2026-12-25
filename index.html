@@ -260,8 +260,10 @@
         .msg-box { background: var(--card-bg); padding: 20px; border-radius: 12px; text-align: center; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border); }
         .error { color: #D32F2F; font-weight: 700; }
 
-        .footer { text-align: center; margin-top: 15px; font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px; }
-        .footer strong { color: var(--primary); }
+        .footer { text-align: center; margin-top: 22px; padding: 16px 12px 12px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; letter-spacing: .25px; }
+        .footer p { margin: 0 0 7px; font-size: 11px; font-weight: 600; }
+        .footer strong { display: inline-block; color: var(--primary); font-size: 15px; font-weight: 800; letter-spacing: .35px; padding: 5px 13px; border-radius: 20px; background: rgba(33,150,243,.09); border: 1px solid rgba(33,150,243,.18); }
+        .footer .copyright { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-left: 5px; }
     </style>
 </head>
 <body>
@@ -388,7 +390,7 @@
 
         <div class="footer">
             <p>SolarSquare Structure Design Portal &bull; </p> 
-            <strong>Developed by- Sagar Herole</strong>@(2026)
+            <strong>Developed by · Sagar Herole</strong><span class="copyright">© 2026</span>
         </div>
     </div>
 
@@ -812,6 +814,12 @@
         }
 
         document.addEventListener('keydown', (event) => {
+            // Ctrl+Home always returns the whole portal to its top, even while zoomed into a drawing.
+            if (event.ctrlKey && event.key === 'Home') {
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
             if (!activePdfViewerUrl || !document.getElementById('pdfTab').classList.contains('active')) return;
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
             if (pdfUsingJs) {
