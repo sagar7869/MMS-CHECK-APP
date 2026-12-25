@@ -190,11 +190,21 @@
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
         }
-        iframe { 
-            width: 100%; 
-            height: 100%; 
-            border: none; 
-            display: block; 
+        .pdf-stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-width: 1px;
+            min-height: 1px;
+        }
+        #pdfFrame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
             background: #fff;
             transform-origin: top left;
         }
@@ -290,7 +300,9 @@
                             <button class="zoom-btn" onclick="toggleFullscreen()" id="fsToggleBtn">⛶ Full Screen</button>
                         </div>
                         <div class="pdf-viewport" id="pdfViewport">
-                            <iframe id="pdfFrame" src=""></iframe>
+                            <div class="pdf-stage" id="pdfStage">
+                                <iframe id="pdfFrame" src=""></iframe>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -516,6 +528,9 @@
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
             if(btnElement) btnElement.classList.add('active');
+            if (tabId === 'pdfTab') {
+                requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
+            }
         }
 
         async function toggleFullscreen() {
@@ -561,17 +576,24 @@
         function applyPdfZoom() {
             const frame = document.getElementById('pdfFrame');
             const viewport = document.getElementById('pdfViewport');
-            if (!frame || !viewport) return;
+            const stage = document.getElementById('pdfStage');
+            if (!frame || !viewport || !stage) return;
+
+            // Hidden tabs report zero dimensions. Wait until the PDF tab is visible.
+            const baseWidth = viewport.clientWidth;
+            const baseHeight = viewport.clientHeight;
+            if (!baseWidth || !baseHeight) return;
 
             const scale = currentWidthPercent / 100;
-            // Resize the iframe's actual layout box (not CSS-transform it).
-            // This makes the viewport's scroll area grow with the PDF on desktop and mobile.
-            frame.style.transform = 'none';
-            frame.style.transformOrigin = 'top left';
-            frame.style.width = Math.max(1, Math.round(viewport.clientWidth * scale)) + 'px';
-            frame.style.height = Math.max(1, Math.round(viewport.clientHeight * scale)) + 'px';
+            // Keep the iframe at the viewport's real size and scale its visual content.
+            // The surrounding stage grows with it, providing a real two-axis scroll area.
+            stage.style.width = Math.round(baseWidth * scale) + 'px';
+            stage.style.height = Math.round(baseHeight * scale) + 'px';
+            frame.style.width = baseWidth + 'px';
+            frame.style.height = baseHeight + 'px';
             frame.style.maxWidth = 'none';
-            frame.style.flex = '0 0 auto';
+            frame.style.transformOrigin = 'top left';
+            frame.style.transform = 'scale(' + scale + ')';
 
             if (scale === 1) {
                 viewport.scrollLeft = 0;
@@ -588,8 +610,16 @@
 
         function resetZoom() {
             currentWidthPercent = 100;
-            applyPdfZoom();
+            const stage = document.getElementById('pdfStage');
+            const frame = document.getElementById('pdfFrame');
+            if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
+            if (frame) frame.style.transform = 'none';
+            requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
         }
+
+        document.getElementById('pdfFrame').addEventListener('load', () => {
+            requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
+        });
 
         window.addEventListener('resize', () => {
             if (document.getElementById('pdfFrame')?.getAttribute('src')) applyPdfZoom();
