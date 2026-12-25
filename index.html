@@ -558,6 +558,16 @@
         }
 
     
+        /* KEEP THE FOOTER AT THE BOTTOM OF THE HOME SCREEN WHEN CONTENT IS SHORT */
+        .container {
+            min-height: calc(100vh - 28px);
+            display: flex;
+            flex-direction: column;
+        }
+        .container > .footer {
+            margin-top: auto;
+        }
+
         /* FINAL SPECIFICATION CARD + FOOTER REFINEMENT */
         .spec-section {
             border: 1.5px solid #cbd9e8;
