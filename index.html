@@ -661,15 +661,15 @@
             pdfPageNumber = 1;
             pdfCanvasHost.classList.remove('active');
             pdfViewportElement.classList.remove('custom-pdf-mode');
-            // Show Google's native preview immediately; PDF.js upgrades it when ready.
-            pdfFrameElement.style.display = 'block';
+            // Start the vector PDF viewer immediately. Avoid loading Google's iframe
+            // in parallel because two full viewers compete for the same Drive file.
+            pdfFrameElement.style.display = 'none';
+            pdfFrameElement.onload = null;
             pdfViewportElement.scrollLeft = 0;
             pdfViewportElement.scrollTop = 0;
             updatePdfPageControls();
             setPdfStatus('Opening drawing…');
 
-            // Give the native Drive preview first priority. Start PDF.js only after
-            // the preview iframe has completed its initial navigation.
             const startSharpViewer = async () => {
                 if (loadSequence !== pdfLoadSequence) return;
                 try {
@@ -680,14 +680,15 @@
                         url: fetchUrl,
                         withCredentials: false,
                         disableRange: false,
-                        disableStream: true,
-                        disableAutoFetch: true,
-                        rangeChunkSize: 64 * 1024
+                        // Allow PDF.js to stream bytes and render the first page as soon as possible.
+                        disableStream: false,
+                        disableAutoFetch: false,
+                        rangeChunkSize: 256 * 1024
                     });
                     loadingTask.onProgress = ({ loaded }) => {
                         if (loadSequence === pdfLoadSequence && !pdfDoc) {
                             const kb = Math.max(1, Math.round((loaded || 0) / 1024));
-                            setPdfStatus('Preparing sharp view… ' + kb + ' KB');
+                            setPdfStatus('Opening drawing… ' + kb + ' KB');
                         }
                     };
                     const loadedPdf = await loadingTask.promise;
@@ -703,26 +704,22 @@
                     if (loadSequence !== pdfLoadSequence) return;
                     pdfCanvasHost.classList.add('active');
                     pdfViewportElement.classList.add('custom-pdf-mode');
-                    pdfFrameElement.style.display = 'none';
                     setPdfStatus('Original PDF • Vector rendering');
                     updatePdfPageControls();
                 } catch (error) {
                     if (loadSequence !== pdfLoadSequence) return;
-                    console.warn('Custom PDF.js viewer unavailable; keeping original Drive preview:', error);
+                    console.warn('PDF.js viewer unavailable; opening Google Drive preview:', error);
                     pdfDoc = null;
                     pdfUsingJs = false;
                     pdfCanvasHost.classList.remove('active');
                     pdfViewportElement.classList.remove('custom-pdf-mode');
                     pdfFrameElement.style.display = 'block';
-                    setPdfStatus('Original Drive viewer • Fast preview');
+                    pdfFrameElement.src = previewUrl;
+                    setPdfStatus('Google Drive preview');
                 }
             };
 
-            pdfFrameElement.onload = () => {
-                if (loadSequence !== pdfLoadSequence) return;
-                window.setTimeout(startSharpViewer, 1200);
-            };
-            pdfFrameElement.src = previewUrl;
+            startSharpViewer();
         }
 
         async function renderPdfPage() {
