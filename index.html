@@ -1299,12 +1299,23 @@
         }
 
         function onCategoryChange() {
-            clearSearch();
             const category = document.getElementById('sheetSelect').value;
+            searchInput.value = '';
+            resetOldViews();
+            closeAllLists();
             const msgBox = document.getElementById('msgBox');
-            if (!category) return;
             msgBox.style.display = 'block';
-            msgBox.textContent = category + ' selected. Select an item code or type a code, then tap Search.';
+            if (!category) {
+                msgBox.textContent = 'Please select a category.';
+                return;
+            }
+            msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Connecting to ' + category + ' item list…';
+            if (category === 'Kitting') {
+                msgBox.textContent = kittingDatabase.length + ' Kitting sets ready. Type or select a kit code.';
+                searchInput.focus();
+                return;
+            }
+            showSuggestions('');
             searchInput.focus();
         }
 
@@ -1359,13 +1370,13 @@
         let suggestionRequestId = 0;
         async function showSuggestions(val) {
             const requestId = ++suggestionRequestId;
-            let cat = document.getElementById('sheetSelect').value;
+            const cat = document.getElementById('sheetSelect').value;
             if (!cat) return;
             closeAllLists();
             currentFocus = -1;
-            
-            let listContainer = document.getElementById('autocompleteList');
+            const listContainer = document.getElementById('autocompleteList');
             listContainer.innerHTML = '';
+            const msgBox = document.getElementById('msgBox');
 
             if (cat === 'Kitting') {
                 let valLower = (val || '').trim().toLowerCase();
@@ -1386,8 +1397,22 @@
                     listContainer.appendChild(itemDiv);
                 });
             } else {
-                let codeList = await fetchMasterCodesForCategory(cat);
+                msgBox.style.display = 'block';
+                msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Loading ' + cat + ' item codes…';
+                let codeList = [];
+                try {
+                    codeList = await fetchMasterCodesForCategory(cat);
+                } catch (error) {
+                    if (requestId !== suggestionRequestId) return;
+                    msgBox.textContent = 'Could not load item codes: ' + (error?.message || String(error));
+                    return;
+                }
                 if (requestId !== suggestionRequestId) return;
+                if (!codeList.length) {
+                    msgBox.textContent = 'No item codes received for ' + cat + '. Check database connection/table permissions.';
+                    return;
+                }
+                msgBox.textContent = codeList.length + ' item codes ready. Select a code or type it and tap Search.';
                 let valLower = (val || '').toLowerCase().trim();
                 let matches = codeList.filter(item => !valLower || item.toLowerCase().includes(valLower));
                 
