@@ -11,22 +11,57 @@ function walk(dir) {
   });
 }
 
-// Keep the Android app below the system status bar instead of drawing behind it.
+// Use a conventional Android app window: system status/navigation bars stay visible,
+// and the WebView is laid out only inside the safe content area.
 const mainActivity = walk(path.join(androidRoot, 'app', 'src', 'main', 'java'))
   .find(file => path.basename(file) === 'MainActivity.java');
 if (!mainActivity) throw new Error('Capacitor MainActivity.java not found.');
 let java = fs.readFileSync(mainActivity, 'utf8');
-if (!java.includes('WindowCompat.setDecorFitsSystemWindows')) {
-  java = java.replace(
-    /import com\.getcapacitor\.BridgeActivity;/,
-    'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport androidx.core.view.ViewCompat;\nimport androidx.core.view.WindowCompat;\nimport androidx.core.view.WindowInsetsCompat;'
-  );
-  java = java.replace(
-    /public class MainActivity extends BridgeActivity\s*\{/,
-    'public class MainActivity extends BridgeActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);\n        getWindow().setStatusBarColor(Color.rgb(13, 49, 87));\n        getWindow().getDecorView().setSystemUiVisibility(0);\n        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (view, windowInsets) -> {\n            androidx.core.graphics.Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());\n            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);\n            return windowInsets;\n        });\n        ViewCompat.requestApplyInsets(findViewById(android.R.id.content));\n    }'
-  );
-  fs.writeFileSync(mainActivity, java);
+java = java.replace(
+  /import com\\.getcapacitor\\.BridgeActivity;/,
+  'import com.getcapacitor.BridgeActivity;\\nimport android.graphics.Color;\\nimport android.os.Bundle;\\nimport android.view.View;\\nimport android.view.Window;\\nimport android.view.WindowManager;\\nimport androidx.core.view.WindowCompat;\\nimport androidx.core.view.WindowInsetsControllerCompat;'
+);
+const activityClass = `public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Window window = getWindow();
+        // Do not use immersive/fullscreen or edge-to-edge content for this app.
+        WindowCompat.setDecorFitsSystemWindows(window, true);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(Color.rgb(13, 49, 87));
+        window.setNavigationBarColor(Color.rgb(13, 49, 87));
+        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+
+        WindowInsetsControllerCompat bars =
+                new WindowInsetsControllerCompat(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+    }
+}`;
+java = java.replace(
+  /public class MainActivity extends BridgeActivity\\s*\\{[\\s\\S]*?\\n\\}/,
+  activityClass
+);
+if (!java.includes('WindowCompat.setDecorFitsSystemWindows(window, true)')) {
+  throw new Error('Could not apply standard Android system-bar layout to MainActivity.');
 }
+fs.writeFileSync(mainActivity, java);
+
+// Capacitor 7 defaults to target SDK 35. On Android 15 that forces edge-to-edge,
+// which makes the status/navigation bar overlap app content. Keep compile SDK 35
+// but target SDK 34 so Android can provide normal, opaque system bars.
+const variablesFile = path.join(androidRoot, 'variables.gradle');
+if (!fs.existsSync(variablesFile)) throw new Error('Capacitor variables.gradle not found.');
+let variables = fs.readFileSync(variablesFile, 'utf8');
+if (!/targetSdkVersion\\s*=\\s*\\d+/.test(variables)) {
+  throw new Error('Could not find targetSdkVersion in variables.gradle.');
+}
+variables = variables.replace(/targetSdkVersion\\s*=\\s*\\d+/, 'targetSdkVersion = 34');
+fs.writeFileSync(variablesFile, variables);
 
 const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
 const write = (relative, content) => {
@@ -83,4 +118,4 @@ write('mipmap-anydpi/ic_launcher.xml', `<?xml version="1.0" encoding="utf-8"?>
 write('mipmap-anydpi-v26/ic_launcher.xml', adaptive);
 write('mipmap-anydpi-v26/ic_launcher_round.xml', adaptive);
 
-console.log('Android status bar insets and SolarSquare launcher icon configured.');
+console.log('Standard Android system bars, safe content area, target SDK 34, and SolarSquare launcher icon configured.');
