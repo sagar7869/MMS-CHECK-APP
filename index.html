@@ -310,6 +310,18 @@
             -webkit-user-select: none;
         }
         .pdf-toolbar .pdf-status { color:#fff; font-size:11px; font-weight:600; margin-right:auto; }
+        .pdf-open-link { display:inline-flex; align-items:center; justify-content:center; padding:5px 9px; min-height:28px; border:1px solid rgba(255,255,255,.28); border-radius:6px; color:#dcecff; background:rgba(255,255,255,.08); font-size:11px; line-height:1; font-weight:600; text-decoration:none; white-space:nowrap; }
+        .pdf-open-link:hover,.pdf-open-link:active { background:rgba(255,255,255,.18); color:#fff; }
+        #pdfViewport.custom-pdf-mode { touch-action:pan-x pan-y; }
+        #pdfViewport.custom-pdf-mode #pdfCanvasPage { touch-action:pan-x pan-y; }
+        @media (max-width:600px) {
+            .pdf-toolbar { gap:6px; padding:6px 8px; min-height:42px; }
+            .pdf-toolbar .pdf-status { font-size:10px; }
+            .pdf-open-link { font-size:10px; padding:4px 7px; min-height:25px; }
+            .zoom-controls { gap:6px; }
+            .zoom-btn { width:36px; min-width:36px; height:34px; border-radius:8px; font-size:22px; }
+            .pdf-page-indicator { font-size:10px; }
+        }
         .pdf-toolbar .zoom-btn:disabled { opacity:.45; cursor:not-allowed; }
         #pdfViewport.is-panning { cursor: grabbing; }
         #pdfViewport.custom-pdf-mode { cursor: grab; }
@@ -773,7 +785,7 @@
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
                             <span class="pdf-status" id="pdfStatus">Loading drawing…</span>
-                            <a id="externalPdfLink" class="zoom-btn" href="#" target="_blank" rel="noopener" aria-label="Open or download drawing" style="text-decoration:none;">Open PDF</a>
+                            <a id="externalPdfLink" class="pdf-open-link" href="#" target="_blank" rel="noopener" aria-label="Open original PDF">Original PDF ↗</a>
                             <span id="pdfPageLabel" class="pdf-page-indicator">— / —</span>
                             <button class="pdf-hidden-control" id="pdfPrevPage" onclick="changePdfPage(-1)" disabled aria-hidden="true" tabindex="-1">Previous page</button>
                             <button class="pdf-hidden-control" id="pdfNextPage" onclick="changePdfPage(1)" disabled aria-hidden="true" tabindex="-1">Next page</button>
@@ -1215,6 +1227,45 @@
                 pdfViewportElement.scrollTop = 0;
             }
         }
+
+        // Two-finger pinch zoom for the in-app PDF.js canvas on touch devices.
+        (function enablePdfPinchZoom() {
+            let startDistance = 0, startScale = 1, center = null, active = false, changed = false;
+            const distance = (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+            pdfViewportElement.addEventListener('touchstart', (event) => {
+                if (!pdfUsingJs || !pdfDoc || event.touches.length !== 2) return;
+                active = true; changed = false;
+                startDistance = distance(event.touches[0], event.touches[1]);
+                startScale = pdfScale;
+                const rect = pdfViewportElement.getBoundingClientRect();
+                center = { x: (event.touches[0].clientX + event.touches[1].clientX) / 2 - rect.left,
+                           y: (event.touches[0].clientY + event.touches[1].clientY) / 2 - rect.top };
+                event.preventDefault();
+            }, { passive: false });
+            pdfViewportElement.addEventListener('touchmove', (event) => {
+                if (!active || event.touches.length !== 2 || !pdfUsingJs) return;
+                event.preventDefault();
+                const d = distance(event.touches[0], event.touches[1]);
+                if (!startDistance) return;
+                const next = Math.max(0.2, Math.min(8, startScale * d / startDistance));
+                pdfCanvas.style.transformOrigin = center.x + 'px ' + center.y + 'px';
+                pdfCanvas.style.transform = 'scale(' + (next / pdfScale) + ')';
+                pdfScale = next; changed = true;
+            }, { passive: false });
+            const finish = async () => {
+                if (!active) return;
+                active = false;
+                pdfCanvas.style.transform = '';
+                pdfCanvas.style.transformOrigin = '';
+                if (changed && pdfUsingJs && pdfDoc) {
+                    pdfFitMode = 'manual';
+                    try { await renderPdfPage(); } catch (_) { setPdfStatus('Drawing zoom failed'); }
+                }
+                startDistance = 0; center = null;
+            };
+            pdfViewportElement.addEventListener('touchend', (event) => { if (active && event.touches.length < 2) finish(); }, { passive: true });
+            pdfViewportElement.addEventListener('touchcancel', finish, { passive: true });
+        })();
 
         document.addEventListener('keydown', (event) => {
             // Ctrl+Home always returns the whole portal to its top, even while zoomed into a drawing.
