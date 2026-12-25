@@ -676,8 +676,15 @@
                     disableRange: false,
                     disableStream: true,
                     disableAutoFetch: true,
-                    rangeChunkSize: 256 * 1024
+                    // Request smaller byte ranges so PDF.js can reach the first page data sooner.
+                    rangeChunkSize: 64 * 1024
                 });
+                loadingTask.onProgress = ({ loaded }) => {
+                    if (!pdfDoc) {
+                        const kb = Math.max(1, Math.round((loaded || 0) / 1024));
+                        setPdfStatus('Loading PDF data… ' + kb + ' KB');
+                    }
+                };
                 pdfDoc = await loadingTask.promise;
                 pdfUsingJs = true;
                 pdfCanvasHost.classList.add('active');
