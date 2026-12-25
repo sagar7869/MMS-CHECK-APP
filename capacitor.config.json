@@ -1,0 +1,9 @@
+{
+  "appId": "com.solarsquare.structureportal",
+  "appName": "SolarSquare Structure Portal",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
