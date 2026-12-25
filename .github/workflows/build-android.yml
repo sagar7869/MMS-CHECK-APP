@@ -53,28 +53,16 @@ jobs:
           chmod +x ./gradlew
           ./gradlew clean assembleDebug
 
-      - name: Align and explicitly sign APK
+      - name: Verify and prepare APK
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           INPUT_APK="android/app/build/outputs/apk/debug/app-debug.apk"
           mkdir -p release
-          "$BUILD_TOOLS/zipalign" -f -v 4 "$INPUT_APK" release/aligned.apk
-          test -f "$HOME/.android/debug.keystore"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$HOME/.android/debug.keystore" \
-            --ks-pass pass:android \
-            --key-pass pass:android \
-            --ks-key-alias androiddebugkey \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --out release/SolarSquare-Structure-Portal.apk \
-            release/aligned.apk
+          test -s "$INPUT_APK"
+          cp "$INPUT_APK" release/SolarSquare-Structure-Portal.apk
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs release/SolarSquare-Structure-Portal.apk
-          "$BUILD_TOOLS/zipalign" -c -v 4 release/SolarSquare-Structure-Portal.apk
-          "$ANDROID_HOME/platform-tools/adb" version
+          unzip -t release/SolarSquare-Structure-Portal.apk | tail -n 2
           ls -lh release/SolarSquare-Structure-Portal.apk
-          rm release/aligned.apk
 
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
