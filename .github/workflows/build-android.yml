@@ -48,6 +48,9 @@ jobs:
       - name: Generate Android project and sync web app
         run: npm run android:build
 
+      - name: Apply SolarSquare Android icon and status bar
+        run: node scripts/prepare-android.js
+
       - name: Build debug APK
         working-directory: android
         run: |
