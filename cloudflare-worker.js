@@ -14,6 +14,23 @@ function makeCors(origin) {
   };
 }
 
+function getConfirmToken(html, response) {
+  const cookie = response.headers.get("set-cookie") || "";
+  const cookieMatch = cookie.match(/download_warning[^=]*=([^;]+)/);
+  if (cookieMatch) return cookieMatch[1];
+
+  const patterns = [
+    /[?&]confirm=([0-9A-Za-z_-]+)/,
+    /name=["']confirm["']\\s+value=["']([^"']+)/i,
+    /confirm=\\\\u003d([0-9A-Za-z_-]+)/
+  ];
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -30,24 +47,46 @@ export default {
       return new Response("Invalid Google Drive file ID", { status: 400, headers: cors });
     }
 
-    const headersIn = new Headers();
+    const upstreamHeaders = new Headers();
     const range = request.headers.get("Range");
-    if (range) headersIn.set("Range", range);
+    if (range) upstreamHeaders.set("Range", range);
 
+    const base = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
     let upstream;
     try {
-      upstream = await fetch("https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id), {
+      upstream = await fetch(base, {
         method: request.method,
-        headers: headersIn,
+        headers: upstreamHeaders,
         redirect: "follow"
       });
+
+      const type = (upstream.headers.get("Content-Type") || "").toLowerCase();
+      if (type.includes("text/html")) {
+        const html = await upstream.text();
+        const token = getConfirmToken(html, upstream);
+        if (!token) {
+          return new Response("Google Drive returned an HTML confirmation or access page, not PDF bytes. Check sharing and whether Drive requires sign-in.", {
+            status: 502,
+            headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" }
+          });
+        }
+
+        const confirmUrl = "https://drive.google.com/uc?export=download&confirm=" +
+          encodeURIComponent(token) + "&id=" + encodeURIComponent(id);
+        upstream = await fetch(confirmUrl, {
+          method: request.method,
+          headers: upstreamHeaders,
+          redirect: "follow"
+        });
+      }
     } catch (_) {
       return new Response("Google Drive fetch failed", { status: 502, headers: cors });
     }
 
-    const type = (upstream.headers.get("Content-Type") || "").toLowerCase();
-    if (!upstream.ok || (!type.includes("pdf") && upstream.status !== 206)) {
-      return new Response("Google Drive did not return PDF data. Verify Anyone with the link – Viewer access.", {
+    const finalType = (upstream.headers.get("Content-Type") || "").toLowerCase();
+    if (!upstream.ok || finalType.includes("text/html") ||
+        !(finalType.includes("pdf") || finalType.includes("octet-stream") || upstream.status === 206)) {
+      return new Response("Google Drive did not return PDF bytes. It may be blocking direct downloads or requiring account access.", {
         status: 502,
         headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" }
       });
