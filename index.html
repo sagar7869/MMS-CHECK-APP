@@ -466,10 +466,25 @@
                 selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
                 tableMapping = {};
 
-                data.forEach(row => {
-                    let tableName = row.table_name;
-                    if (tableName === 'spatial_ref_sys' || tableName.startsWith('_')) return;
-                    let displayName = tableName.charAt(0).toUpperCase() + tableName.slice(1);
+                const categoryPriority = ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA'];
+                const categoryRows = data
+                    .filter(row => row.table_name !== 'spatial_ref_sys' && !row.table_name.startsWith('_'))
+                    .map(row => ({
+                        tableName: row.table_name,
+                        displayName: row.table_name.charAt(0).toUpperCase() + row.table_name.slice(1)
+                    }))
+                    .sort((a, b) => {
+                        const ai = categoryPriority.indexOf(a.displayName);
+                        const bi = categoryPriority.indexOf(b.displayName);
+                        if (ai !== -1 || bi !== -1) {
+                            if (ai === -1) return 1;
+                            if (bi === -1) return -1;
+                            return ai - bi;
+                        }
+                        return a.displayName.localeCompare(b.displayName);
+                    });
+
+                categoryRows.forEach(({ tableName, displayName }) => {
                     tableMapping[displayName] = tableName;
                     let option = document.createElement('option');
                     option.value = displayName;
@@ -495,12 +510,12 @@
             } catch (err) {
                 tableMapping = { 'Rafter': 'rafter', 'Columns': 'columns', 'Purline': 'purline', 'LA': 'la', 'Bracing': 'la', 'Jointer': 'jointer' };
                 selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
-                for (let key in tableMapping) {
+                ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA'].forEach(key => {
                     let opt = document.createElement('option');
                     opt.value = key;
                     opt.textContent = key;
                     selectDropdown.appendChild(opt);
-                }
+                });
                 let kitOpt = document.createElement('option');
                 kitOpt.value = 'Kitting';
                 kitOpt.textContent = 'Kitting Sets';
@@ -613,6 +628,10 @@
             if (frame) {
                 frame.style.width = '100%';
                 frame.style.height = '100%';
+                // Keep keyboard navigation ready on the embedded viewer after it loads.
+                window.setTimeout(() => {
+                    if (document.getElementById('pdfTab').classList.contains('active')) frame.focus();
+                }, 250);
             }
         });
 
@@ -665,15 +684,18 @@
                 if (category === 'Bracing' && !codes.some(code => String(code).toUpperCase() === 'BRAC-0029')) {
                     codes.push('BRAC-0029');
                 }
+                // Sort item codes naturally by their numeric/code sequence.
+                codes.sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
                 masterCache[category] = codes;
                 return codes;
             } catch (err) {
                 let fallbackCodes = fallbackMasterCodes[tableName] || [];
-                return category === 'Bracing'
+                let sortedFallback = category === 'Bracing'
                     ? fallbackCodes.filter(code => String(code).toUpperCase().startsWith('BRAC-')).concat('BRAC-0029')
                     : category === 'LA'
                         ? fallbackCodes.filter(code => !String(code).toUpperCase().startsWith('BRAC-'))
                         : fallbackCodes;
+                return [...new Set(sortedFallback)].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
             }
         }
 
