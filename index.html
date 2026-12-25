@@ -555,79 +555,100 @@
             }
         }
 
+        let activePdfViewerUrl = '';
+
+        function buildNativePdfUrl(baseUrl, zoomPercent) {
+            const cleanUrl = String(baseUrl || '').split('#')[0];
+            const separator = cleanUrl.includes('#') ? '&' : '#';
+            return cleanUrl + separator + 'zoom=' + zoomPercent;
+        }
+
         function loadPdfViewer(pdfUrl) {
-            let frame = document.getElementById('pdfFrame');
-            let externalLink = document.getElementById('externalPdfLink');
-            
-            let fileIdMatch = pdfUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || pdfUrl.match(/id=([a-zA-Z0-9_-]+)/);
-            let downloadUrl = pdfUrl;
-            let embedUrl = pdfUrl;
-            
+            const frame = document.getElementById('pdfFrame');
+            const externalLink = document.getElementById('externalPdfLink');
+
+            const fileIdMatch = String(pdfUrl).match(/\\/d\\/([a-zA-Z0-9_-]+)/) || String(pdfUrl).match(/id=([a-zA-Z0-9_-]+)/);
+            let downloadUrl = String(pdfUrl);
+            let nativePdfUrl = String(pdfUrl);
+
             if (fileIdMatch && fileIdMatch[1]) {
-                downloadUrl = "https://drive.google.com/uc?export=download&id=" + fileIdMatch[1];
-                embedUrl = "https://drive.google.com/file/d/" + fileIdMatch[1] + "/preview";
+                const fileId = fileIdMatch[1];
+                downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+                // Ask Drive for the original PDF response, not its HTML preview canvas.
+                nativePdfUrl = 'https://drive.google.com/uc?export=view&id=' + fileId;
             }
-            
+
+            activePdfViewerUrl = nativePdfUrl;
             externalLink.href = downloadUrl;
-            resetZoom();
-            frame.src = embedUrl;
+            currentWidthPercent = 100;
+
+            const viewport = document.getElementById('pdfViewport');
+            const stage = document.getElementById('pdfStage');
+            if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
+            if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
+            frame.style.position = 'absolute';
+            frame.style.left = '0';
+            frame.style.top = '0';
+            frame.style.width = '100%';
+            frame.style.height = '100%';
+            frame.style.transform = 'none';
+            frame.src = buildNativePdfUrl(activePdfViewerUrl, currentWidthPercent);
         }
 
         function applyPdfZoom() {
             const frame = document.getElementById('pdfFrame');
             const viewport = document.getElementById('pdfViewport');
             const stage = document.getElementById('pdfStage');
-            if (!frame || !viewport || !stage) return;
+            if (!frame || !viewport || !stage || !activePdfViewerUrl) return;
 
-            // Hidden tabs report zero dimensions. Wait until the PDF tab is visible.
-            const baseWidth = viewport.clientWidth;
-            const baseHeight = viewport.clientHeight;
-            if (!baseWidth || !baseHeight) return;
-
-            const scale = currentWidthPercent / 100;
-            // Enlarge the iframe's real viewport instead of applying CSS transforms.
-            // Google Drive can then re-render the vector PDF at the requested size,
-            // keeping text and linework sharp while the outer viewport handles panning.
-            const scaledWidth = Math.round(baseWidth * scale);
-            const scaledHeight = Math.round(baseHeight * scale);
-            stage.style.width = scaledWidth + 'px';
-            stage.style.height = scaledHeight + 'px';
-            frame.style.position = 'absolute';
-            frame.style.left = '0';
-            frame.style.top = '0';
-            frame.style.width = scaledWidth + 'px';
-            frame.style.height = scaledHeight + 'px';
-            frame.style.maxWidth = 'none';
+            // Keep the browser's native PDF surface fixed in the viewport.
+            // The PDF viewer receives the zoom level and renders the original vector data.
+            stage.style.width = '100%';
+            stage.style.height = '100%';
+            frame.style.width = '100%';
+            frame.style.height = '100%';
             frame.style.transform = 'none';
-
-            if (scale === 1) {
-                viewport.scrollLeft = 0;
-                viewport.scrollTop = 0;
-            }
+            const nextUrl = buildNativePdfUrl(activePdfViewerUrl, currentWidthPercent);
+            if (frame.src !== nextUrl) frame.src = nextUrl;
         }
 
         function zoomPdf(amount) {
+            if (!activePdfViewerUrl) return;
             currentWidthPercent += amount;
-            if (currentWidthPercent < 100) currentWidthPercent = 100;
-            if (currentWidthPercent > 350) currentWidthPercent = 350;
+            if (currentWidthPercent < 50) currentWidthPercent = 50;
+            if (currentWidthPercent > 400) currentWidthPercent = 400;
             applyPdfZoom();
         }
 
         function resetZoom() {
             currentWidthPercent = 100;
+            const viewport = document.getElementById('pdfViewport');
+            if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
             const stage = document.getElementById('pdfStage');
             const frame = document.getElementById('pdfFrame');
             if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
-            if (frame) frame.style.transform = 'none';
-            requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
+            if (frame) {
+                frame.style.width = '100%';
+                frame.style.height = '100%';
+                frame.style.transform = 'none';
+                if (activePdfViewerUrl) frame.src = buildNativePdfUrl(activePdfViewerUrl, 100);
+            }
         }
 
         document.getElementById('pdfFrame').addEventListener('load', () => {
-            requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
+            const frame = document.getElementById('pdfFrame');
+            if (frame && activePdfViewerUrl) {
+                frame.style.width = '100%';
+                frame.style.height = '100%';
+            }
         });
 
         window.addEventListener('resize', () => {
-            if (document.getElementById('pdfFrame')?.getAttribute('src')) applyPdfZoom();
+            const frame = document.getElementById('pdfFrame');
+            if (frame && activePdfViewerUrl) {
+                frame.style.width = '100%';
+                frame.style.height = '100%';
+            }
         });
 
         function resetOldViews() {
