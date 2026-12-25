@@ -40,13 +40,23 @@ write('drawable/ic_launcher_foreground.xml', `<?xml version="1.0" encoding="utf-
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFC247" android:pathData="M77,11 C83.627,11 89,16.373 89,23 C89,29.627 83.627,35 77,35 C70.373,35 65,29.627 65,23 C65,16.373 70.373,11 77,11 Z"/>
-    <path android:strokeColor="#FFFFC247" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M77,7 L77,13 M77,33 L77,39 M61,23 L67,23 M87,23 L93,23 M66,12 L70,16 M84,30 L88,34 M88,12 L84,16"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M19,43 L89,43 L82,86 L26,86 Z"/>
-    <path android:fillColor="#FF176FC1" android:pathData="M25,49 L83,49 L78,80 L30,80 Z"/>
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:pathData="M44,49 L42,80 M64,49 L62,80 M25,64 L81,64"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M16,89 L92,89 L92,94 L16,94 Z"/>
+    <!-- Sun -->
+    <path android:fillColor="#FFFF9D22" android:pathData="M78,12 A13,13 0,1 0,78 38 A13,13 0,1 0,78 12"/>
+    <path android:strokeColor="#FFFF9D22" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M78,5 L78,1 M78,49 L78,45 M60,25 L56,25 M100,25 L96,25 M65,12 L62,9 M94,41 L91,38 M91,12 L94,9 M62,41 L65,38"/>
+    <!-- Solar roof and blue photovoltaic cells -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,49 L48,20 L96,49 L91,55 L48,30 L15,56 Z"/>
+    <path android:fillColor="#FF0878D1" android:pathData="M15,50 L48,27 L73,40 L43,61 L12,61 Z"/>
+    <path android:strokeColor="#FFBDE7FF" android:strokeWidth="1.5" android:pathData="M25,43 L55,57 M36,35 L67,49 M22,51 L50,51 M33,43 L61,43"/>
+    <!-- Steel mounting structure -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M23,62 L23,84 M45,59 L45,84 M67,52 L67,84 M86,56 L86,84 M18,84 L92,84 M23,70 L86,70 M45,59 L86,59"/>
+    <!-- QC inspection magnifier -->
+    <path android:fillColor="#FF0D3157" android:pathData="M27,57 A17,17 0,1 0,27 91 A17,17 0,1 0,27 57 M27,62 A12,12 0,1 1,27 86 A12,12 0,1 1,27 62"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M20,74 L25,79 L34,68"/>
+    <path android:strokeColor="#FFFF9D22" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M39,88 L49,98"/>
 </vector>`);
 write('values/ic_launcher_background.xml', `<?xml version="1.0" encoding="utf-8"?>
 <resources><color name="ic_launcher_background">#0D3157</color></resources>`);
@@ -55,6 +65,21 @@ const adaptive = `<?xml version="1.0" encoding="utf-8"?>
     <background android:drawable="@color/ic_launcher_background"/>
     <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>`;
+// Legacy launchers also receive our custom vector instead of the Capacitor/Android default.
+write('mipmap-anydpi/ic_launcher.xml', `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF0D3157" android:pathData="M0,0 L108,0 L108,108 L0,108 Z"/>
+    <path android:fillColor="#FFFF9D22" android:pathData="M78,12 A13,13 0,1 0,78 38 A13,13 0,1 0,78 12"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,49 L48,20 L96,49 L91,55 L48,30 L15,56 Z"/>
+    <path android:fillColor="#FF0878D1" android:pathData="M15,50 L48,27 L73,40 L43,61 L12,61 Z"/>
+    <path android:strokeColor="#FFBDE7FF" android:strokeWidth="1.5" android:pathData="M25,43 L55,57 M36,35 L67,49 M22,51 L50,51 M33,43 L61,43"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:pathData="M23,62 L23,84 M45,59 L45,84 M67,52 L67,84 M86,56 L86,84 M18,84 L92,84 M23,70 L86,70 M45,59 L86,59"/>
+    <path android:fillColor="#FF0D3157" android:pathData="M27,57 A17,17 0,1 0,27 91 A17,17 0,1 0,27 57 M27,62 A12,12 0,1 1,27 86 A12,12 0,1 1,27 62"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M20,74 L25,79 L34,68"/>
+    <path android:strokeColor="#FFFF9D22" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M39,88 L49,98"/>
+</vector>`);
 write('mipmap-anydpi-v26/ic_launcher.xml', adaptive);
 write('mipmap-anydpi-v26/ic_launcher_round.xml', adaptive);
 
