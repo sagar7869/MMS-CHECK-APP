@@ -1,5 +1,7 @@
-const CACHE_NAME = 'rafter-portal-v13'; // Jab bhi major update karo, version number badha sakte hain ya chhod sakte hain
-const urlsToCache = [
+const CACHE_NAME = 'rafter-portal-v14';
+const CACHE_MAX_AGE = 5 * 24 * 60 * 60 * 1000;
+const CACHE_TIME_KEY = './__portal_cache_created_at__';
+const APP_FILES = [
   './',
   './index.html',
   './manifest.json',
@@ -7,51 +9,58 @@ const urlsToCache = [
   './icon-512.png'
 ];
 
-// Service Worker Installation
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(urlsToCache);
-    })
-  );
-  self.skipWaiting();
-});
-
-// Activate & Clean Old Caches
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    })
-  );
-  self.clients.claim();
-});
-
-// Fetch Requests - Network First Strategy (GitHub updates turant reflect honge)
-self.addEventListener('fetch', (event) => {
-  // Supabase requests ya external API calls ko cache mat karo, unhe direct fetch hone do
-  if (event.request.url.includes('supabase.co')) {
-    return;
+async function refreshExpiredCache() {
+  const cache = await caches.open(CACHE_NAME);
+  const marker = await cache.match(CACHE_TIME_KEY);
+  let createdAt = 0;
+  if (marker) {
+    const value = await marker.text();
+    createdAt = Number(value) || 0;
   }
+  if (!createdAt || Date.now() - createdAt >= CACHE_MAX_AGE) {
+    await caches.delete(CACHE_NAME);
+    const freshCache = await caches.open(CACHE_NAME);
+    await freshCache.addAll(APP_FILES);
+    await freshCache.put(CACHE_TIME_KEY, new Response(String(Date.now())));
+  }
+}
 
-  event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        // Agar network se naya data mil gaya, toh cache ko update kar do
-        return caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, networkResponse.clone());
-          return networkResponse;
-        });
-      })
-      .catch(() => {
-        // Agar offline hain, tab cache se serve karo
-        return caches.match(event.request);
-      })
-  );
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_FILES);
+    await cache.put(CACHE_TIME_KEY, new Response(String(Date.now())));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name)));
+    await refreshExpiredCache();
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET' || event.request.url.includes('supabase.co')) return;
+  event.respondWith((async () => {
+    try {
+      await refreshExpiredCache();
+      const response = await fetch(event.request);
+      if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(event.request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      return new Response('You are offline and this page is not available in cache.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    }
+  })());
 });
