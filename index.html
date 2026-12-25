@@ -114,7 +114,16 @@
             color: var(--text-main); 
             transition: all 0.2s;
         }
-        select:focus, input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.15); }
+        select, input { box-sizing: border-box; }
+        select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 38px; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+        select:hover, input:hover { border-color: #90b4d8; }
+        select:focus, input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.13); }
+        select:active { transform: translateY(0.5px); }
+        select option { padding: 8px; font-weight: 500; }
+        .msg-box { transition: opacity .2s ease, transform .2s ease; }
+        .loader-inline { display: inline-block; width: 15px; height: 15px; margin-right: 9px; vertical-align: -3px; border: 2px solid rgba(30,136,229,.18); border-top-color: var(--accent); border-radius: 50%; animation: portalSpin .75s linear infinite; }
+        @keyframes portalSpin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .loader-inline { animation-duration: 1.8s; } }
         
         button { 
             background: var(--accent); 
@@ -260,10 +269,10 @@
         .msg-box { background: var(--card-bg); padding: 20px; border-radius: 12px; text-align: center; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border); }
         .error { color: #D32F2F; font-weight: 700; }
 
-        .footer { text-align: center; margin-top: 22px; padding: 16px 12px 12px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; letter-spacing: .25px; }
-        .footer p { margin: 0 0 7px; font-size: 11px; font-weight: 600; }
-        .footer strong { display: inline-block; color: var(--primary); font-size: 15px; font-weight: 800; letter-spacing: .35px; padding: 5px 13px; border-radius: 20px; background: rgba(33,150,243,.09); border: 1px solid rgba(33,150,243,.18); }
-        .footer .copyright { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-left: 5px; }
+        .footer { text-align: center; margin-top: 20px; padding: 13px 10px 10px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; letter-spacing: .2px; }
+        .footer p { margin: 0 0 4px; font-size: 10px; font-weight: 500; }
+        .footer strong { display: inline; color: var(--text-muted); font-size: 12px; font-weight: 650; letter-spacing: .15px; padding: 0; border: 0; background: none; }
+        .footer .copyright { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
     </style>
 </head>
 <body>
@@ -303,7 +312,7 @@
             </div>
         </div>
 
-        <div id="msgBox" class="msg-box">Loading categories automatically from database...</div>
+        <div id="msgBox" class="msg-box"><span class="loader-inline" aria-hidden="true"></span>Loading categories…</div>
 
         <!-- MAIN DATA DISPLAY -->
         <div id="dashboardView" style="display: none;">
@@ -494,6 +503,8 @@
         async function loadDynamicTables() {
             let selectDropdown = document.getElementById('sheetSelect');
             let msgBox = document.getElementById('msgBox');
+            msgBox.style.display = 'block';
+            msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Loading categories…';
             try {
                 if (!supabaseClient) {
                     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1070,7 +1081,7 @@
                     return;
                 }
                 msgBox.style.display = 'block';
-                msgBox.innerHTML = '⚡ Fetching data for <b>' + query + '</b> from Supabase...';
+                msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Loading <b>' + query + '</b>…';
 
                 const tableName = tableMapping[category] || category.toLowerCase();
 
