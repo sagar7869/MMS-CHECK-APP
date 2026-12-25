@@ -73,8 +73,8 @@ const pwaIcon = path.resolve(__dirname, '..', 'icon-512.png');
 if (!fs.existsSync(manifestPath)) throw new Error('AndroidManifest.xml not found.');
 if (!fs.existsSync(pwaIcon)) throw new Error('PWA icon-512.png not found; cannot sync the Android app icon.');
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-manifest = manifest.replace(/<application\\b([^>]*)>/, (full, attrs) => {
-  const next = attrs.replace(/\\s+android:icon="[^"]*"/g, '').replace(/\\s+android:roundIcon="[^"]*"/g, '');
+manifest = manifest.replace(/<application\b([^>]*)>/, (full, attrs) => {
+  const next = attrs.replace(/\s+android:icon="[^"]*"/g, '').replace(/\s+android:roundIcon="[^"]*"/g, '');
   return '<application' + next + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
 });
 if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) throw new Error('Could not set PWA launcher icon.');
@@ -83,7 +83,7 @@ fs.writeFileSync(manifestPath, manifest);
 // Use the exact same source image as the website/PWA, rather than a separately drawn Android icon.
 for (const file of walk(res)) {
   const parts = path.relative(res, file).split(path.sep);
-  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\\.(png|xml)$/.test(parts.at(-1))) fs.unlinkSync(file);
+  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\.(png|xml)$/.test(parts.at(-1))) fs.unlinkSync(file);
 }
 const densities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
 for (const density of densities) {
