@@ -18,10 +18,10 @@ const mainActivity = walk(path.join(androidRoot, 'app', 'src', 'main', 'java'))
 if (!mainActivity) throw new Error('Capacitor MainActivity.java not found.');
 let java = fs.readFileSync(mainActivity, 'utf8');
 java = java.replace(
-  /import com\\.getcapacitor\\.BridgeActivity;/,
-  'import com.getcapacitor.BridgeActivity;\\nimport android.graphics.Color;\\nimport android.os.Bundle;\\nimport android.view.View;\\nimport android.view.Window;\\nimport android.view.WindowManager;\\nimport androidx.core.view.WindowCompat;\\nimport androidx.core.view.WindowInsetsControllerCompat;'
+  /import com\.getcapacitor\.BridgeActivity;/,
+  'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport android.view.View;\nimport android.view.Window;\nimport android.view.WindowManager;\nimport androidx.core.view.WindowCompat;\nimport androidx.core.view.WindowInsetsControllerCompat;'
 );
-const activityClass = `public class MainActivity extends BridgeActivity {
+const activityClass = \`public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,9 +41,9 @@ const activityClass = `public class MainActivity extends BridgeActivity {
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
     }
-}`;
+}\`;
 java = java.replace(
-  /public class MainActivity extends BridgeActivity\\s*\\{[\\s\\S]*?\\n\\}/,
+  /public class MainActivity extends BridgeActivity\s*\{[\s\S]*?\n\}/,
   activityClass
 );
 if (!java.includes('WindowCompat.setDecorFitsSystemWindows(window, true)')) {
@@ -57,10 +57,10 @@ fs.writeFileSync(mainActivity, java);
 const variablesFile = path.join(androidRoot, 'variables.gradle');
 if (!fs.existsSync(variablesFile)) throw new Error('Capacitor variables.gradle not found.');
 let variables = fs.readFileSync(variablesFile, 'utf8');
-if (!/targetSdkVersion\\s*=\\s*\\d+/.test(variables)) {
+if (!/targetSdkVersion\s*=\s*\d+/.test(variables)) {
   throw new Error('Could not find targetSdkVersion in variables.gradle.');
 }
-variables = variables.replace(/targetSdkVersion\\s*=\\s*\\d+/, 'targetSdkVersion = 34');
+variables = variables.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 34');
 fs.writeFileSync(variablesFile, variables);
 
 const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
