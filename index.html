@@ -773,6 +773,7 @@
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
                             <span class="pdf-status" id="pdfStatus">Loading drawing…</span>
+                            <a id="externalPdfLink" class="zoom-btn" href="#" target="_blank" rel="noopener" aria-label="Open or download drawing" style="text-decoration:none;">Open PDF</a>
                             <span id="pdfPageLabel" class="pdf-page-indicator">— / —</span>
                             <button class="pdf-hidden-control" id="pdfPrevPage" onclick="changePdfPage(-1)" disabled aria-hidden="true" tabindex="-1">Previous page</button>
                             <button class="pdf-hidden-control" id="pdfNextPage" onclick="changePdfPage(1)" disabled aria-hidden="true" tabindex="-1">Next page</button>
@@ -1053,8 +1054,12 @@
             }
 
             activePdfViewerUrl = previewUrl;
-            externalLink.href = downloadUrl;
-            externalLink.setAttribute('download', '');
+            if (externalLink) {
+                externalLink.href = downloadUrl || '#';
+                externalLink.setAttribute('download', '');
+                externalLink.setAttribute('target', '_blank');
+                externalLink.setAttribute('rel', 'noopener');
+            }
             pdfUsingJs = false;
             pdfDoc = null;
             pdfPageNumber = 1;
@@ -1292,7 +1297,8 @@
             document.getElementById('kittingView').style.display = 'none';
             document.getElementById('pdfFrame').src = '';
             activePdfViewerUrl = '';
-            document.getElementById('externalPdfLink').href = '';
+            const externalPdfLink = document.getElementById('externalPdfLink');
+            if (externalPdfLink) externalPdfLink.href = '#';
             document.getElementById('structuredSpecsContainer').innerHTML = '';
             document.getElementById('kitComponentsTableBody').innerHTML = '';
             resetZoom();
