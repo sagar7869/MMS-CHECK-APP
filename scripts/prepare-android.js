@@ -21,7 +21,7 @@ java = java.replace(
   /import com\.getcapacitor\.BridgeActivity;/,
   'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport android.view.View;\nimport android.view.Window;\nimport android.view.WindowManager;\nimport androidx.core.view.WindowCompat;\nimport androidx.core.view.WindowInsetsControllerCompat;'
 );
-const activityClass = \`public class MainActivity extends BridgeActivity {
+const activityClass = `public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
