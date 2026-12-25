@@ -43,7 +43,7 @@ const activityClass = `public class MainActivity extends BridgeActivity {
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
     }
-}\`;
+}`;
 java = java.replace(
   /public class MainActivity extends BridgeActivity\s*\{[\s\S]*?\n\}/,
   activityClass
