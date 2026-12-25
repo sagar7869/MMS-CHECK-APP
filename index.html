@@ -663,7 +663,6 @@
             pdfViewportElement.classList.remove('custom-pdf-mode');
             // Show Google's native preview immediately; PDF.js upgrades it when ready.
             pdfFrameElement.style.display = 'block';
-            pdfFrameElement.src = previewUrl;
             pdfViewportElement.scrollLeft = 0;
             pdfViewportElement.scrollTop = 0;
             updatePdfPageControls();
