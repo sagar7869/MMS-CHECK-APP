@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rafter-portal-v11'; // Jab bhi major update karo, version number badha sakte hain ya chhod sakte hain
+const CACHE_NAME = 'rafter-portal-v12'; // Jab bhi major update karo, version number badha sakte hain ya chhod sakte hain
 const urlsToCache = [
   './',
   './index.html',
