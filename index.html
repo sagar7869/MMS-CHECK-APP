@@ -466,7 +466,7 @@
                 selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
                 tableMapping = {};
 
-                const categoryPriority = ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA'];
+                const categoryPriority = ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA', 'Bracing'];
                 const categoryRows = data
                     .filter(row => row.table_name !== 'spatial_ref_sys' && !row.table_name.startsWith('_'))
                     .map(row => ({
@@ -673,7 +673,10 @@
             try {
                 if (!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 const { data, error } = await supabaseClient.from(tableName).select('item_code');
-                if (error || !data || data.length === 0) return fallbackMasterCodes[tableName] || [];
+                if (error || !data || data.length === 0) {
+                    const fallback = fallbackMasterCodes[tableName] || [];
+                    return [...new Set(fallback)].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
+                }
                 let codes = data.map(row => row.item_code).filter(Boolean);
                 // BRAC-0029 appears under Bracing, not LA, in the category picker.
                 codes = category === 'Bracing'
