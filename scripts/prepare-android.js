@@ -40,7 +40,7 @@ write('drawable/ic_launcher_foreground.xml', `<?xml version="1.0" encoding="utf-
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFC247" android:pathData="M77,23a12,12 0,1 0,0.1 0z"/>
+    <path android:fillColor="#FFFFC247" android:pathData="M77,11 C83.627,11 89,16.373 89,23 C89,29.627 83.627,35 77,35 C70.373,35 65,29.627 65,23 C65,16.373 70.373,11 77,11 Z"/>
     <path android:strokeColor="#FFFFC247" android:strokeWidth="4" android:strokeLineCap="round"
         android:pathData="M77,7 L77,13 M77,33 L77,39 M61,23 L67,23 M87,23 L93,23 M66,12 L70,16 M84,30 L88,34 M88,12 L84,16"/>
     <path android:fillColor="#FFFFFFFF" android:pathData="M19,43 L89,43 L82,86 L26,86 Z"/>
