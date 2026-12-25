@@ -557,6 +557,63 @@
             *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
 
+    
+        /* FINAL SPECIFICATION CARD + FOOTER REFINEMENT */
+        .spec-section {
+            border: 1.5px solid #cbd9e8;
+            border-left: 3px solid #2b78b9;
+            border-right: 3px solid #2b78b9;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(24, 57, 91, .045);
+        }
+        .footer {
+            margin: 25px auto 0;
+            padding: 15px 12px 12px;
+            border-top: 1px solid #d7e1ec;
+            text-align: center;
+            color: #52677e;
+            line-height: 1.5;
+        }
+        .footer p {
+            margin: 0 0 3px;
+            color: #244b70;
+            font-size: 13px;
+            font-weight: 750;
+            letter-spacing: .25px;
+        }
+        .footer-dot { color: #3984bd; padding-left: 2px; }
+        .footer-credit {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .footer strong {
+            color: #60758a;
+            font-size: 12.5px;
+            font-weight: 650;
+            letter-spacing: .12px;
+        }
+        .footer .copyright {
+            color: #8291a2;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 0;
+        }
+        @media (max-width: 640px) {
+            .spec-section {
+                border-left-width: 3px;
+                border-right-width: 3px;
+                padding: 8px;
+                margin-bottom: 8px;
+            }
+            .footer { margin-top: 20px; padding: 13px 8px 10px; }
+            .footer p { font-size: 12.5px; }
+            .footer strong { font-size: 12px; }
+            .footer .copyright { font-size: 11.5px; }
+        }
+
     </style>
 </head>
 <body>
@@ -682,8 +739,8 @@
         </div>
 
         <div class="footer">
-            <p>SolarSquare Structure Design Portal &bull; </p> 
-            <strong>Developed by · Sagar Herole</strong><span class="copyright">© 2026</span>
+            <p>SolarSquare Structure Design Portal <span class="footer-dot">•</span></p>
+            <div class="footer-credit"><strong>Developed by · Sagar Herole</strong><span class="copyright">© 2026</span></div>
         </div>
     </div>
 
