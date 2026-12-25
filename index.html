@@ -568,6 +568,37 @@
             margin-top: auto;
         }
 
+        /* ANDROID APP DOWNLOAD ACTION IN PORTAL HEADER */
+        .header-card .header-title { position: relative; z-index: 1; min-width: 0; }
+        .header-download {
+            position: relative;
+            z-index: 2;
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 0 14px;
+            border: 1px solid rgba(255,255,255,.48);
+            border-radius: 9px;
+            background: rgba(255,255,255,.14);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: .15px;
+            text-decoration: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,.12);
+            backdrop-filter: blur(5px);
+            transition: background .18s ease, transform .18s ease;
+        }
+        .header-download:hover { background: rgba(255,255,255,.24); color: #fff; transform: translateY(-1px); }
+        .header-download span { font-size: 16px; line-height: 1; }
+        @media (max-width: 640px) {
+            .header-card { gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+            .header-download { margin-left: auto; min-height: 35px; padding: 0 11px; font-size: 11px; }
+        }
+
         /* FINAL SPECIFICATION CARD + FOOTER REFINEMENT */
         .spec-section {
             border: 1.5px solid #cbd9e8;
@@ -647,10 +678,13 @@
     <div class="container">
         <!-- HEADER -->
         <div class="header-card">
-            <div>
+            <div class="header-title">
                 <h2>SolarSquare Structure Design Portal</h2>
                 <p>Master Specifications, Engineering Drawings & Kit Calculator</p>
             </div>
+            <a class="header-download" href="https://github.com/sagar7869/MMS-CHECK-APP/releases/latest/download/SolarSquare-Structure-Portal.apk" aria-label="Download Android app">
+                <span aria-hidden="true">⬇</span> Download App
+            </a>
         </div>
 
         <!-- SEARCH CARD -->
