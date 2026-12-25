@@ -1,6 +1,6 @@
 {
-  "name": "Rafter Column Kitting Portal",
-  "short_name": "Solar_MMS_Portal)",
+  "name": "Solar MMS",
+  "short_name": "Solar MMS",
   "id": "/MMS/",
   "start_url": "./index.html",
   "scope": "./",
