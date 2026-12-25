@@ -67,10 +67,10 @@ const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
 const manifestPath = path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!fs.existsSync(manifestPath)) throw new Error('AndroidManifest.xml not found.');
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-manifest = manifest.replace(/<application\\b([^>]*)>/, (full, attrs) => {
+manifest = manifest.replace(/<application\b([^>]*)>/, (full, attrs) => {
   let next = attrs
-    .replace(/\\s+android:icon="[^"]*"/g, '')
-    .replace(/\\s+android:roundIcon="[^"]*"/g, '');
+    .replace(/\s+android:icon="[^"]*"/g, '')
+    .replace(/\s+android:roundIcon="[^"]*"/g, '');
   return '<application' + next + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
 });
 if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
@@ -82,7 +82,7 @@ fs.writeFileSync(manifestPath, manifest);
 // resources below are selected by both older and newer Android launchers.
 for (const file of walk(res)) {
   const parts = path.relative(res, file).split(path.sep);
-  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\\.png$/.test(parts[parts.length - 1])) {
+  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\.png$/.test(parts[parts.length - 1])) {
     fs.unlinkSync(file);
   }
 }
