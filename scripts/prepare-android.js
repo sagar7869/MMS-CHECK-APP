@@ -30,7 +30,9 @@ const activityClass = \`public class MainActivity extends BridgeActivity {
         // Do not use immersive/fullscreen or edge-to-edge content for this app.
         WindowCompat.setDecorFitsSystemWindows(window, true);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
-                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+                | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(Color.rgb(13, 49, 87));
         window.setNavigationBarColor(Color.rgb(13, 49, 87));
@@ -137,6 +139,7 @@ write('mipmap-anydpi/ic_launcher.xml', `<?xml version="1.0" encoding="utf-8"?>
     <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M20,74 L25,79 L34,68"/>
     <path android:strokeColor="#FFFF9D22" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M39,88 L49,98"/>
 </vector>`);
+write('mipmap-anydpi/ic_launcher_round.xml', fs.readFileSync(path.join(res, 'mipmap-anydpi', 'ic_launcher.xml'), 'utf8'));
 write('mipmap-anydpi-v26/ic_launcher.xml', adaptive);
 write('mipmap-anydpi-v26/ic_launcher_round.xml', adaptive);
 
