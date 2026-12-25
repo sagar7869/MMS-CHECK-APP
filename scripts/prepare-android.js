@@ -49,7 +49,7 @@ const activityClass = `public class MainActivity extends BridgeActivity {
 }`;
 // Capacitor's generated MainActivity is commonly a one-line empty class.
 // Match that form as well as a multiline class.
-const classPattern = /public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{[\\s\\S]*?\\}/;
+const classPattern = /public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{[\s\S]*?\}/;
 if (!classPattern.test(java)) throw new Error('Could not locate generated MainActivity class.');
 java = java.replace(classPattern, activityClass);
 if (!java.includes('WindowCompat.setDecorFitsSystemWindows(window, true)')) {
@@ -61,18 +61,18 @@ fs.writeFileSync(mainActivity, java);
 const variablesFile = path.join(androidRoot, 'variables.gradle');
 if (!fs.existsSync(variablesFile)) throw new Error('Capacitor variables.gradle not found.');
 let variables = fs.readFileSync(variablesFile, 'utf8');
-if (!/targetSdkVersion\\s*=\\s*\\d+/.test(variables)) {
+if (!/targetSdkVersion\s*=\s*\d+/.test(variables)) {
   throw new Error('Could not find targetSdkVersion in variables.gradle.');
 }
-variables = variables.replace(/targetSdkVersion\\s*=\\s*\\d+/, 'targetSdkVersion = 34');
+variables = variables.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 34');
 fs.writeFileSync(variablesFile, variables);
 
 const res = path.join(androidRoot, 'app', 'src', 'main', 'res');
 const manifestPath = path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!fs.existsSync(manifestPath)) throw new Error('AndroidManifest.xml not found.');
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-manifest = manifest.replace(/<application\\b([^>]*)>/, (full, attrs) => {
-  const next = attrs.replace(/\\s+android:icon="[^"]*"/g, '').replace(/\\s+android:roundIcon="[^"]*"/g, '');
+manifest = manifest.replace(/<application\b([^>]*)>/, (full, attrs) => {
+  const next = attrs.replace(/\s+android:icon="[^"]*"/g, '').replace(/\s+android:roundIcon="[^"]*"/g, '');
   return '<application' + next + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
 });
 if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) throw new Error('Could not set custom launcher icon.');
@@ -81,7 +81,7 @@ fs.writeFileSync(manifestPath, manifest);
 // Remove generated PNG launcher icons to prevent the default scanner icon taking priority.
 for (const file of walk(res)) {
   const parts = path.relative(res, file).split(path.sep);
-  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\\.png$/.test(parts.at(-1))) fs.unlinkSync(file);
+  if (parts[0].startsWith('mipmap-') && /^ic_launcher(?:_round)?\.png$/.test(parts.at(-1))) fs.unlinkSync(file);
 }
 const write = (relative, content) => {
   const file = path.join(res, relative);
