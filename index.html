@@ -18,7 +18,7 @@
     
     <!-- SUPABASE OFFICIAL JS SDK -->
     <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'"></script>
     
     <style>
         :root {
@@ -676,13 +676,13 @@
         /* MOBILE / ANDROID SAFE TOP SPACING AND TOUCH-FRIENDLY SEARCH */
         html { min-height: 100%; }
         body {
-            padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 14px));
+            padding-top: max(12px, env(safe-area-inset-top, 0px));
             padding-left: max(10px, env(safe-area-inset-left, 0px));
             padding-right: max(10px, env(safe-area-inset-right, 0px));
         }
         @media (max-width: 640px) {
             body {
-                padding-top: max(28px, calc(env(safe-area-inset-top, 0px) + 16px));
+                padding-top: max(10px, env(safe-area-inset-top, 0px));
                 padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
             }
             .container { min-height: calc(100dvh - 44px); }
@@ -855,6 +855,15 @@
         let supabaseClient = null;
         let currentWidthPercent = 100;
 
+        function ensureSupabaseClient() {
+            if (supabaseClient) return supabaseClient;
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                throw new Error('Database library could not load. Please check internet connection and reopen the app.');
+            }
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            return supabaseClient;
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('./sw.js')
@@ -863,7 +872,7 @@
             }
             
             try {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                ensureSupabaseClient();
                 setupRealtimePresence();
             } catch(e) {
                 console.error("Supabase init error:", e);
@@ -935,84 +944,23 @@
         let searchInput = document.getElementById('searchQuery');
 
         async function loadDynamicTables() {
-            let selectDropdown = document.getElementById('sheetSelect');
-            let msgBox = document.getElementById('msgBox');
+            const selectDropdown = document.getElementById('sheetSelect');
+            const msgBox = document.getElementById('msgBox');
+            // Fixed known master tables: information_schema is not exposed by Supabase REST on many projects.
+            tableMapping = { 'Columns': 'columns', 'Purline': 'purline', 'Rafter': 'rafter', 'Jointer': 'jointer', 'LA': 'la', 'Bracing': 'la' };
+            selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
+            ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA', 'Bracing'].forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                selectDropdown.appendChild(option);
+            });
+            const kitOption = document.createElement('option');
+            kitOption.value = 'Kitting';
+            kitOption.textContent = 'Kitting Sets';
+            selectDropdown.appendChild(kitOption);
             msgBox.style.display = 'block';
-            msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Loading categories…';
-            try {
-                if (!supabaseClient) {
-                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                }
-                const { data, error } = await supabaseClient
-                    .from('information_schema.tables')
-                    .select('table_name')
-                    .eq('table_schema', 'public');
-
-                if (error || !data || data.length === 0) throw new Error("Schema error");
-
-                selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
-                tableMapping = {};
-
-                const categoryPriority = ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA', 'Bracing'];
-                const categoryRows = data
-                    .filter(row => row.table_name !== 'spatial_ref_sys' && !row.table_name.startsWith('_'))
-                    .map(row => ({
-                        tableName: row.table_name,
-                        displayName: row.table_name.charAt(0).toUpperCase() + row.table_name.slice(1)
-                    }))
-                    .sort((a, b) => {
-                        const ai = categoryPriority.indexOf(a.displayName);
-                        const bi = categoryPriority.indexOf(b.displayName);
-                        if (ai !== -1 || bi !== -1) {
-                            if (ai === -1) return 1;
-                            if (bi === -1) return -1;
-                            return ai - bi;
-                        }
-                        return a.displayName.localeCompare(b.displayName);
-                    });
-
-                categoryRows.forEach(({ tableName, displayName }) => {
-                    tableMapping[displayName] = tableName;
-                    let option = document.createElement('option');
-                    option.value = displayName;
-                    option.textContent = displayName;
-                    selectDropdown.appendChild(option);
-                });
-
-                // Bracing is displayed separately; its existing record is read from the LA table.
-                tableMapping['Bracing'] = 'la';
-                if (!Array.from(selectDropdown.options).some(option => option.value === 'Bracing')) {
-                    let bracingOption = document.createElement('option');
-                    bracingOption.value = 'Bracing';
-                    bracingOption.textContent = 'Bracing';
-                    selectDropdown.appendChild(bracingOption);
-                }
-
-                let kitOption = document.createElement('option');
-                kitOption.value = 'Kitting';
-                kitOption.textContent = 'Kitting Sets';
-                selectDropdown.appendChild(kitOption);
-
-                msgBox.innerHTML = 'Select a category and type any code, prefix or shortcut to view specifications.';
-            } catch (err) {
-                tableMapping = { 'Rafter': 'rafter', 'Columns': 'columns', 'Purline': 'purline', 'LA': 'la', 'Bracing': 'la', 'Jointer': 'jointer' };
-                selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
-                ['Columns', 'Purline', 'Rafter', 'Jointer', 'LA'].forEach(key => {
-                    let opt = document.createElement('option');
-                    opt.value = key;
-                    opt.textContent = key;
-                    selectDropdown.appendChild(opt);
-                });
-                let bracingOpt = document.createElement('option');
-                bracingOpt.value = 'Bracing';
-                bracingOpt.textContent = 'Bracing';
-                selectDropdown.appendChild(bracingOpt);
-                let kitOpt = document.createElement('option');
-                kitOpt.value = 'Kitting';
-                kitOpt.textContent = 'Kitting Sets';
-                selectDropdown.appendChild(kitOpt);
-                msgBox.innerHTML = 'Select a category and type any code, prefix or shortcut to view specifications.';
-            }
+            msgBox.textContent = 'Select a category, enter an item code and tap Search.';
         }
 
         function resolveItemCode(category, rawVal) {
@@ -1366,7 +1314,7 @@
             if (masterCache[category]) return masterCache[category];
             const tableName = tableMapping[category] || category.toLowerCase();
             try {
-                if (!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                ensureSupabaseClient();
                 const { data, error } = await supabaseClient.from(tableName).select('item_code');
                 if (error || !data || data.length === 0) {
                     const fallback = fallbackMasterCodes[tableName] || [];
@@ -1400,7 +1348,9 @@
         searchInput.addEventListener('focus', async function() { await showSuggestions(this.value); });
         searchInput.addEventListener('input', async function() { await showSuggestions(this.value); });
 
+        let suggestionRequestId = 0;
         async function showSuggestions(val) {
+            const requestId = ++suggestionRequestId;
             let cat = document.getElementById('sheetSelect').value;
             if (!cat) return;
             closeAllLists();
@@ -1429,6 +1379,7 @@
                 });
             } else {
                 let codeList = await fetchMasterCodesForCategory(cat);
+                if (requestId !== suggestionRequestId) return;
                 let valLower = (val || '').toLowerCase().trim();
                 let matches = codeList.filter(item => !valLower || item.toLowerCase().includes(valLower));
                 
@@ -1509,6 +1460,8 @@
 
             closeAllLists();
             resetOldViews();
+            msgBox.style.display = 'block';
+            msgBox.innerHTML = '<span class="loader-inline" aria-hidden="true"></span>Searching…';
             searchInput.blur();
 
             if (category === "Kitting") {
@@ -1543,7 +1496,7 @@
                 const tableName = tableMapping[category] || category.toLowerCase();
 
                 try {
-                    if (!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    ensureSupabaseClient();
                     
                     // Try an exact match first, then a case-insensitive exact match.
                     // This keeps item-code lookup reliable when mobile keyboards change letter case.
