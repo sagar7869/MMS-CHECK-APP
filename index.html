@@ -1249,7 +1249,7 @@
                 if (!startDistance) return;
                 const next = Math.max(0.2, Math.min(8, startScale * d / startDistance));
                 pdfCanvas.style.transformOrigin = center.x + 'px ' + center.y + 'px';
-                pdfCanvas.style.transform = 'scale(' + (next / pdfScale) + ')';
+                pdfCanvas.style.transform = 'scale(' + (next / startScale) + ')';
                 pdfScale = next; changed = true;
             }, { passive: false });
             const finish = async () => {
