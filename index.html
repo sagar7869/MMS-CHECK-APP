@@ -17,6 +17,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     
     <!-- SUPABASE OFFICIAL JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <style>
@@ -209,6 +210,36 @@
             transform-origin: top left;
         }
 
+        /* SELF-HOSTED PDF.JS VIEWER */
+        #pdfCanvasHost {
+            position: absolute;
+            inset: 0;
+            display: none;
+            width: max-content;
+            min-width: 100%;
+            min-height: 100%;
+            padding: 16px;
+            justify-content: center;
+            align-items: flex-start;
+            background: #525659;
+        }
+        #pdfCanvasHost.active { display: flex; }
+        #pdfCanvasPage {
+            display: block;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0,0,0,.45);
+            max-width: none;
+            height: auto;
+            touch-action: pan-x pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .pdf-toolbar .pdf-status { color:#fff; font-size:11px; font-weight:600; margin-right:auto; }
+        .pdf-toolbar .zoom-btn:disabled { opacity:.45; cursor:not-allowed; }
+        #pdfViewport.is-panning { cursor: grabbing; }
+        #pdfViewport.custom-pdf-mode { cursor: grab; }
+        #pdfViewport.custom-pdf-mode #pdfStage { width:100%; height:100%; }
+        
         /* KITTING VIEW */
         .kit-title-card { background: #E3F2FD; border: 1px solid #BBDEFB; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
         .kit-title-card h3 { margin: 0 0 2px 0; color: #0D47A1; font-size: 14px; font-weight: 800; }
@@ -293,13 +324,22 @@
                     <div class="panel-header">📄 Engineering Drawing HD Viewer</div>
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
-                            <span style="color:#fff;font-size:12px;font-weight:600;padding:0 10px;">Use PDF viewer controls for sharp zoom</span>
+                            <span class="pdf-status" id="pdfStatus">Loading drawing…</span>
+                            <button class="zoom-btn" id="pdfPrevPage" onclick="changePdfPage(-1)" disabled>◀ Page</button>
+                            <span id="pdfPageLabel" style="color:#fff;font-size:11px;font-weight:700;">— / —</span>
+                            <button class="zoom-btn" id="pdfNextPage" onclick="changePdfPage(1)" disabled>Page ▶</button>
+                            <button class="zoom-btn" onclick="changePdfZoom(-0.2)">−</button>
+                            <button class="zoom-btn" onclick="changePdfZoom(0.2)">+</button>
+                            <button class="zoom-btn" onclick="fitPdf('width')">Fit Width</button>
+                            <button class="zoom-btn" onclick="fitPdf('page')">Fit Page</button>
+                            <button class="zoom-btn" onclick="resetPdfView()">100%</button>
                             <a id="externalPdfLink" href="" target="_blank" class="zoom-btn" style="background: #2E7D32;">📥 Download PDF</a>
                             <button class="zoom-btn" onclick="toggleFullscreen()" id="fsToggleBtn">⛶ Full Screen</button>
                         </div>
                         <div class="pdf-viewport" id="pdfViewport" tabindex="0">
                             <div class="pdf-stage" id="pdfStage">
-                                <iframe id="pdfFrame" src="" tabindex="0" title="Engineering drawing PDF"></iframe>
+                                <div id="pdfCanvasHost"><canvas id="pdfCanvasPage"></canvas></div>
+                                <iframe id="pdfFrame" src="" tabindex="0" title="Engineering drawing PDF" style="display:none;"></iframe>
                             </div>
                         </div>
                     </div>
@@ -526,99 +566,238 @@
 
         function resolveItemCode(category, rawVal) {
             let clean = rawVal.trim();
-            if (!clean) return '';
-            let upperClean = clean.toUpperCase();
-            if (category === 'Purline' && purlineShortcuts[upperClean]) return purlineShortcuts[upperClean];
-            if (category === 'Bracing' && !upperClean.startsWith('BRAC-')) return 'BRAC-' + upperClean;
-            let tableName = tableMapping[category] || category.toLowerCase();
-            const prefix = tablePrefixes[tableName] || '';
-            if (prefix && !upperClean.startsWith(prefix)) return prefix + upperClean;
-            return clean;
+            if (!clean) return         let activePdfViewerUrl = '';
+        let pdfDoc = null;
+        let pdfPageNumber = 1;
+        let pdfScale = 1;
+        let pdfBaseViewport = null;
+        let pdfRenderTask = null;
+        let pdfFitMode = 'page';
+        let pdfUsingJs = false;
+
+        const pdfFrameElement = document.getElementById('pdfFrame');
+        const pdfViewportElement = document.getElementById('pdfViewport');
+        const pdfCanvasHost = document.getElementById('pdfCanvasHost');
+        const pdfCanvas = document.getElementById('pdfCanvasPage');
+        const pdfContext = pdfCanvas.getContext('2d');
+
+        function setPdfStatus(message) {
+            const status = document.getElementById('pdfStatus');
+            if (status) status.textContent = message;
         }
 
-        function switchTab(tabId, btnElement) {
-            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(tabId).classList.add('active');
-            if(btnElement) btnElement.classList.add('active');
-            if (tabId === 'pdfTab') {
-                requestAnimationFrame(() => requestAnimationFrame(applyPdfZoom));
-            }
+        function updatePdfPageControls() {
+            document.getElementById('pdfPageLabel').textContent = pdfDoc ? pdfPageNumber + ' / ' + pdfDoc.numPages : '— / —';
+            document.getElementById('pdfPrevPage').disabled = !pdfDoc || pdfPageNumber <= 1;
+            document.getElementById('pdfNextPage').disabled = !pdfDoc || pdfPageNumber >= pdfDoc.numPages;
         }
 
-        async function toggleFullscreen() {
-            const wrapper = document.getElementById('pdfWrapper');
-            const btn = document.getElementById('fsToggleBtn');
-            try {
-                if (!document.fullscreenElement) {
-                    if (wrapper.requestFullscreen) await wrapper.requestFullscreen();
-                    wrapper.classList.add('is-fullscreen');
-                    isFullscreenMode = true;
-                    btn.innerHTML = "❌ Exit Full Screen";
-                } else {
-                    if (document.exitFullscreen) await document.exitFullscreen();
-                    wrapper.classList.remove('is-fullscreen');
-                    isFullscreenMode = false;
-                    btn.innerHTML = "⛶ Full Screen";
-                }
-            } catch (err) {
-                isFullscreenMode = !isFullscreenMode;
-                wrapper.classList.toggle('is-fullscreen', isFullscreenMode);
-                btn.innerHTML = isFullscreenMode ? "❌ Exit Full Screen" : "⛶ Full Screen";
-            }
-        }
-
-        let activePdfViewerUrl = '';
-
-        function loadPdfViewer(pdfUrl) {
-            const frame = document.getElementById('pdfFrame');
-            const externalLink = document.getElementById('externalPdfLink');
+        async function loadPdfViewer(pdfUrl) {
             const source = String(pdfUrl || '').trim();
-
-            // Extract a Drive file ID from common sharing URL formats.
+            const externalLink = document.getElementById('externalPdfLink');
             const fileIdMatch = source.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
                                 source.match(/[?&]id=([a-zA-Z0-9_-]+)/);
             let previewUrl = source;
+            let fetchUrl = source;
             let downloadUrl = source;
 
             if (fileIdMatch && fileIdMatch[1]) {
                 const fileId = fileIdMatch[1];
-                // Drive's embedded preview renders inside this tab; do not navigate to a download endpoint.
                 previewUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
-                downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+                fetchUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+                downloadUrl = fetchUrl;
             } else if (/drive\.google\.com/.test(source) && /\/preview(?:[?#]|$)/.test(source)) {
-                previewUrl = source;
+                const idMatch = source.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                if (idMatch) fetchUrl = 'https://drive.google.com/uc?export=download&id=' + idMatch[1];
             }
 
             activePdfViewerUrl = previewUrl;
             externalLink.href = downloadUrl;
             externalLink.setAttribute('download', '');
-            currentWidthPercent = 100;
+            pdfUsingJs = false;
+            pdfDoc = null;
+            pdfPageNumber = 1;
+            pdfCanvasHost.classList.remove('active');
+            pdfViewportElement.classList.remove('custom-pdf-mode');
+            pdfFrameElement.style.display = 'none';
+            pdfFrameElement.src = '';
+            pdfViewportElement.scrollLeft = 0;
+            pdfViewportElement.scrollTop = 0;
+            updatePdfPageControls();
+            setPdfStatus('Loading sharp PDF viewer…');
 
-            const viewport = document.getElementById('pdfViewport');
-            const stage = document.getElementById('pdfStage');
-            if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
-            if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
-            frame.style.position = 'absolute';
-            frame.style.left = '0';
-            frame.style.top = '0';
-            frame.style.width = '100%';
-            frame.style.height = '100%';
-            frame.style.transform = 'none';
-            frame.src = previewUrl;
+            try {
+                if (!window.pdfjsLib) throw new Error('PDF.js library unavailable');
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+                const loadingTask = window.pdfjsLib.getDocument({
+                    url: fetchUrl,
+                    withCredentials: false,
+                    disableRange: true,
+                    disableStream: true
+                });
+                pdfDoc = await loadingTask.promise;
+                pdfUsingJs = true;
+                pdfCanvasHost.classList.add('active');
+                pdfViewportElement.classList.add('custom-pdf-mode');
+                pdfPageNumber = 1;
+                pdfFitMode = 'page';
+                await fitPdf('page');
+                setPdfStatus('Original PDF • Vector rendering');
+                updatePdfPageControls();
+            } catch (error) {
+                console.warn('Custom PDF.js viewer unavailable; using original Drive viewer:', error);
+                pdfDoc = null;
+                pdfUsingJs = false;
+                pdfCanvasHost.classList.remove('active');
+                pdfViewportElement.classList.remove('custom-pdf-mode');
+                pdfFrameElement.style.display = 'block';
+                pdfFrameElement.src = previewUrl;
+                setPdfStatus('Original Drive viewer • Fallback mode');
+            }
         }
 
-        // The embedded Google Drive PDF viewer owns its native, vector-quality zoom controls.
-        // Cross-origin iframe content cannot be safely manipulated by the parent page.
-        function applyPdfZoom() { }
-        function zoomPdf(amount) {
-            // Keep compatibility with existing toolbar handlers; use the Drive viewer's zoom UI.
-            const frame = document.getElementById('pdfFrame');
-            if (frame && frame.contentWindow) frame.focus();
+        async function renderPdfPage() {
+            if (!pdfDoc || !pdfUsingJs) return;
+            const page = await pdfDoc.getPage(pdfPageNumber);
+            const base = page.getViewport({ scale: 1 });
+            pdfBaseViewport = base;
+            const viewport = page.getViewport({ scale: pdfScale });
+            const outputScale = Math.max(1, window.devicePixelRatio || 1);
+            if (pdfRenderTask) {
+                try { pdfRenderTask.cancel(); } catch (_) {}
+                pdfRenderTask = null;
+            }
+            pdfCanvas.width = Math.ceil(viewport.width * outputScale);
+            pdfCanvas.height = Math.ceil(viewport.height * outputScale);
+            pdfCanvas.style.width = Math.ceil(viewport.width) + 'px';
+            pdfCanvas.style.height = Math.ceil(viewport.height) + 'px';
+            pdfCanvasHost.style.width = Math.max(pdfViewportElement.clientWidth, Math.ceil(viewport.width) + 32) + 'px';
+            pdfCanvasHost.style.minHeight = Math.max(pdfViewportElement.clientHeight, Math.ceil(viewport.height) + 32) + 'px';
+            pdfContext.setTransform(outputScale, 0, 0, outputScale, 0, 0);
+            pdfRenderTask = page.render({ canvasContext: pdfContext, viewport: viewport });
+            try { await pdfRenderTask.promise; } catch (error) {
+                if (error && error.name !== 'RenderingCancelledException') throw error;
+            }
+            updatePdfPageControls();
         }
+
+        async function fitPdf(mode) {
+            if (!pdfDoc || !pdfUsingJs) return;
+            pdfFitMode = mode;
+            const page = await pdfDoc.getPage(pdfPageNumber);
+            const base = page.getViewport({ scale: 1 });
+            const availableWidth = Math.max(200, pdfViewportElement.clientWidth - 48);
+            const availableHeight = Math.max(200, pdfViewportElement.clientHeight - 48);
+            pdfScale = mode === 'width'
+                ? availableWidth / base.width
+                : Math.min(availableWidth / base.width, availableHeight / base.height);
+            pdfScale = Math.max(0.2, Math.min(pdfScale, 5));
+            await renderPdfPage();
+            pdfViewportElement.scrollLeft = 0;
+            pdfViewportElement.scrollTop = 0;
+        }
+
+        async function changePdfZoom(delta) {
+            if (!pdfDoc || !pdfUsingJs) return;
+            pdfFitMode = 'manual';
+            pdfScale = Math.max(0.2, Math.min(5, pdfScale + delta));
+            await renderPdfPage();
+        }
+
+        async function resetPdfView() {
+            if (!pdfDoc || !pdfUsingJs) {
+                if (pdfFrameElement && pdfFrameElement.contentWindow) pdfFrameElement.focus();
+                return;
+            }
+            pdfScale = 1;
+            pdfFitMode = 'manual';
+            await renderPdfPage();
+            pdfViewportElement.scrollLeft = 0;
+            pdfViewportElement.scrollTop = 0;
+        }
+
+        async function changePdfPage(delta) {
+            if (!pdfDoc || !pdfUsingJs) return;
+            const next = Math.max(1, Math.min(pdfDoc.numPages, pdfPageNumber + delta));
+            if (next === pdfPageNumber) return;
+            pdfPageNumber = next;
+            if (pdfFitMode === 'width' || pdfFitMode === 'page') await fitPdf(pdfFitMode);
+            else await renderPdfPage();
+            pdfViewportElement.scrollLeft = 0;
+            pdfViewportElement.scrollTop = 0;
+        }
+
+        function applyPdfZoom() {
+            if (pdfDoc && pdfUsingJs) {
+                if (pdfFitMode === 'width' || pdfFitMode === 'page') fitPdf(pdfFitMode);
+            } else if (pdfFrameElement && pdfFrameElement.contentWindow) {
+                pdfFrameElement.focus();
+            }
+        }
+
+        function zoomPdf(amount) { changePdfZoom(amount > 0 ? 0.2 : -0.2); }
         function resetZoom() {
-            const frame = document.getElementById('pdfFrame');
-            if (frame && frame.contentWindow) frame.focus();
+            if (pdfDoc && pdfUsingJs) resetPdfView();
+            else {
+                if (pdfFrameElement && pdfFrameElement.contentWindow) pdfFrameElement.focus();
+                pdfViewportElement.scrollLeft = 0;
+                pdfViewportElement.scrollTop = 0;
+            }
+        }
+
+        document.addEventListener('keydown', (event) => {
+            if (!activePdfViewerUrl || !document.getElementById('pdfTab').classList.contains('active')) return;
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            if (pdfUsingJs) {
+                const step = 90;
+                const keyMoves = {
+                    ArrowLeft: [-step, 0], ArrowRight: [step, 0],
+                    ArrowUp: [0, -step], ArrowDown: [0, step]
+                };
+                if (keyMoves[event.key]) {
+                    event.preventDefault();
+                    pdfViewportElement.scrollBy({ left: keyMoves[event.key][0], top: keyMoves[event.key][1], behavior: 'auto' });
+                } else if (event.key === 'PageDown') {
+                    event.preventDefault(); changePdfPage(1);
+                } else if (event.key === 'PageUp') {
+                    event.preventDefault(); changePdfPage(-1);
+                } else if (event.key === '+' || event.key === '=') {
+                    event.preventDefault(); changePdfZoom(0.2);
+                } else if (event.key === '-') {
+                    event.preventDefault(); changePdfZoom(-0.2);
+                }
+            } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) &&
+                       document.activeElement === pdfViewportElement && pdfFrameElement.contentWindow) {
+                pdfFrameElement.focus({ preventScroll: true });
+            }
+        });
+
+        let pdfPanState = null;
+        pdfViewportElement.addEventListener('pointerdown', (event) => {
+            if (!pdfUsingJs || event.pointerType !== 'mouse' || event.button !== 0) return;
+            pdfPanState = { x: event.clientX, y: event.clientY, left: pdfViewportElement.scrollLeft, top: pdfViewportElement.scrollTop };
+            pdfViewportElement.classList.add('is-panning');
+            pdfViewportElement.setPointerCapture(event.pointerId);
+        });
+        pdfViewportElement.addEventListener('pointermove', (event) => {
+            if (!pdfPanState) return;
+            pdfViewportElement.scrollLeft = pdfPanState.left - (event.clientX - pdfPanState.x);
+            pdfViewportElement.scrollTop = pdfPanState.top - (event.clientY - pdfPanState.y);
+        });
+        const stopPdfPan = () => {
+            pdfPanState = null;
+            pdfViewportElement.classList.remove('is-panning');
+        };
+        pdfViewportElement.addEventListener('pointerup', stopPdfPan);
+        pdfViewportElement.addEventListener('pointercancel', stopPdfPan);
+        pdfViewportElement.addEventListener('lostpointercapture', stopPdfPan);
+
+        window.addEventListener('resize', () => {
+            if (pdfDoc && pdfUsingJs && (pdfFitMode === 'width' || pdfFitMode === 'page')) fitPdf(pdfFitMode);
+        });
+
+ndow) frame.focus();
             const viewport = document.getElementById('pdfViewport');
             if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
         }
