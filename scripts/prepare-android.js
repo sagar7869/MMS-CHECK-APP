@@ -19,11 +19,11 @@ let java = fs.readFileSync(mainActivity, 'utf8');
 if (!java.includes('WindowCompat.setDecorFitsSystemWindows')) {
   java = java.replace(
     /import com\.getcapacitor\.BridgeActivity;/,
-    'import com.getcapacitor.BridgeActivity;\\nimport android.graphics.Color;\\nimport android.os.Bundle;\\nimport androidx.core.view.WindowCompat;'
+    'import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport androidx.core.view.WindowCompat;'
   );
   java = java.replace(
-    /public class MainActivity extends BridgeActivity\\s*\\{/,
-    'public class MainActivity extends BridgeActivity {\\n    @Override\\n    protected void onCreate(Bundle savedInstanceState) {\\n        super.onCreate(savedInstanceState);\\n        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);\\n        getWindow().setStatusBarColor(Color.rgb(13, 49, 87));\\n        getWindow().getDecorView().setSystemUiVisibility(0);\\n    }'
+    /public class MainActivity extends BridgeActivity\s*\{/,
+    'public class MainActivity extends BridgeActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);\n        getWindow().setStatusBarColor(Color.rgb(13, 49, 87));\n        getWindow().getDecorView().setSystemUiVisibility(0);\n    }'
   );
   fs.writeFileSync(mainActivity, java);
 }
