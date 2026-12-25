@@ -861,6 +861,110 @@
             #structuredSpecsContainer .spec-section .spec-val { font-size: 10.5px; }
         }
 
+
+        /* DESCRIPTION SPEC GROUPS — DISTINCT COLOURS FOR QUICK SCANNING */
+        #structuredSpecsContainer .spec-section {
+            border-width: 1px 1px 1px 4px;
+            box-shadow: 0 2px 8px rgba(28, 49, 72, .045);
+        }
+        #structuredSpecsContainer .spec-section .section-title {
+            display: inline-flex;
+            width: 100%;
+            align-items: center;
+            padding: 7px 9px;
+            margin: 0 0 8px;
+            border: 0;
+            border-radius: 6px;
+            font-size: 10.5px;
+            letter-spacing: .35px;
+        }
+        #structuredSpecsContainer .spec-section .spec-box {
+            border-width: 1px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+        }
+        #structuredSpecsContainer .spec-section .spec-label {
+            font-weight: 750;
+            letter-spacing: .3px;
+        }
+        #structuredSpecsContainer .spec-section .spec-val {
+            font-weight: 800;
+        }
+
+        /* Basic Description & Length — blue */
+        #structuredSpecsContainer .spec-section:nth-child(1) {
+            background: #f3f8ff;
+            border-color: #c9dcf4;
+            border-left-color: #2878c7;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(1) .section-title {
+            color: #15548f;
+            background: #dcecff;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(1) .spec-box {
+            background: #fff;
+            border-color: #d6e6f8;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(1) .spec-label { color: #55799e; }
+        #structuredSpecsContainer .spec-section:nth-child(1) .spec-val { color: #173f68; }
+
+        /* Base Plate Details — teal */
+        #structuredSpecsContainer .spec-section:nth-child(2) {
+            background: #f0faf8;
+            border-color: #c5e8e1;
+            border-left-color: #159782;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(2) .section-title {
+            color: #116b60;
+            background: #d8f2ec;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(2) .spec-box {
+            background: #fff;
+            border-color: #d1ebe5;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(2) .spec-label { color: #4e827a; }
+        #structuredSpecsContainer .spec-section:nth-child(2) .spec-val { color: #14594f; }
+
+        /* Rib & Hole Details — purple */
+        #structuredSpecsContainer .spec-section:nth-child(3) {
+            background: #f8f5ff;
+            border-color: #ded2f4;
+            border-left-color: #8054bd;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(3) .section-title {
+            color: #603b96;
+            background: #ece2fb;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(3) .spec-box {
+            background: #fff;
+            border-color: #e6dcf7;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(3) .spec-label { color: #79639a; }
+        #structuredSpecsContainer .spec-section:nth-child(3) .spec-val { color: #4d3476; }
+
+        /* Other Data — warm amber */
+        #structuredSpecsContainer .spec-section:nth-child(4) {
+            background: #fff9ef;
+            border-color: #f1dfbd;
+            border-left-color: #c88722;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(4) .section-title {
+            color: #895711;
+            background: #ffedcc;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(4) .spec-box {
+            background: #fff;
+            border-color: #f3e5cc;
+        }
+        #structuredSpecsContainer .spec-section:nth-child(4) .spec-label { color: #987648; }
+        #structuredSpecsContainer .spec-section:nth-child(4) .spec-val { color: #67430f; }
+
+        @media (max-width: 640px) {
+            #structuredSpecsContainer .spec-section .section-title {
+                font-size: 10px;
+                padding: 6px 8px;
+            }
+        }
+
     </style>
 </head>
 <body>
