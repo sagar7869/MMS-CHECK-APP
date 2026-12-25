@@ -293,9 +293,7 @@
                     <div class="panel-header">📄 Engineering Drawing HD Viewer</div>
                     <div class="pdf-wrapper" id="pdfWrapper">
                         <div class="pdf-toolbar">
-                            <button class="zoom-btn" onclick="zoomPdf(25)" title="Zoom In">➕ Zoom In</button>
-                            <button class="zoom-btn" onclick="zoomPdf(-25)" title="Zoom Out">➖ Zoom Out</button>
-                            <button class="zoom-btn" onclick="resetZoom()" title="Reset Zoom" style="background: #424242;">🔄 Reset</button>
+                            <span style="color:#fff;font-size:12px;font-weight:600;padding:0 10px;">Use PDF viewer controls for sharp zoom</span>
                             <a id="externalPdfLink" href="" target="_blank" class="zoom-btn" style="background: #2E7D32;">📥 Download PDF</a>
                             <button class="zoom-btn" onclick="toggleFullscreen()" id="fsToggleBtn">⛶ Full Screen</button>
                         </div>
@@ -557,29 +555,29 @@
 
         let activePdfViewerUrl = '';
 
-        function buildNativePdfUrl(baseUrl, zoomPercent) {
-            const cleanUrl = String(baseUrl || '').split('#')[0];
-            const separator = cleanUrl.includes('#') ? '&' : '#';
-            return cleanUrl + separator + 'zoom=' + zoomPercent;
-        }
-
         function loadPdfViewer(pdfUrl) {
             const frame = document.getElementById('pdfFrame');
             const externalLink = document.getElementById('externalPdfLink');
+            const source = String(pdfUrl || '').trim();
 
-            const fileIdMatch = String(pdfUrl).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(pdfUrl).match(/id=([a-zA-Z0-9_-]+)/);
-            let downloadUrl = String(pdfUrl);
-            let nativePdfUrl = String(pdfUrl);
+            // Extract a Drive file ID from common sharing URL formats.
+            const fileIdMatch = source.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+                                source.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            let previewUrl = source;
+            let downloadUrl = source;
 
             if (fileIdMatch && fileIdMatch[1]) {
                 const fileId = fileIdMatch[1];
+                // Drive's embedded preview renders inside this tab; do not navigate to a download endpoint.
+                previewUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
                 downloadUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
-                // Ask Drive for the original PDF response, not its HTML preview canvas.
-                nativePdfUrl = 'https://drive.google.com/uc?export=view&id=' + fileId;
+            } else if (/drive\.google\.com/.test(source) && /\/preview(?:[?#]|$)/.test(source)) {
+                previewUrl = source;
             }
 
-            activePdfViewerUrl = nativePdfUrl;
+            activePdfViewerUrl = previewUrl;
             externalLink.href = downloadUrl;
+            externalLink.setAttribute('download', '');
             currentWidthPercent = 100;
 
             const viewport = document.getElementById('pdfViewport');
@@ -592,52 +590,27 @@
             frame.style.width = '100%';
             frame.style.height = '100%';
             frame.style.transform = 'none';
-            frame.src = buildNativePdfUrl(activePdfViewerUrl, currentWidthPercent);
+            frame.src = previewUrl;
         }
 
-        function applyPdfZoom() {
-            const frame = document.getElementById('pdfFrame');
-            const viewport = document.getElementById('pdfViewport');
-            const stage = document.getElementById('pdfStage');
-            if (!frame || !viewport || !stage || !activePdfViewerUrl) return;
-
-            // Keep the browser's native PDF surface fixed in the viewport.
-            // The PDF viewer receives the zoom level and renders the original vector data.
-            stage.style.width = '100%';
-            stage.style.height = '100%';
-            frame.style.width = '100%';
-            frame.style.height = '100%';
-            frame.style.transform = 'none';
-            const nextUrl = buildNativePdfUrl(activePdfViewerUrl, currentWidthPercent);
-            if (frame.src !== nextUrl) frame.src = nextUrl;
-        }
-
+        // The embedded Google Drive PDF viewer owns its native, vector-quality zoom controls.
+        // Cross-origin iframe content cannot be safely manipulated by the parent page.
+        function applyPdfZoom() { }
         function zoomPdf(amount) {
-            if (!activePdfViewerUrl) return;
-            currentWidthPercent += amount;
-            if (currentWidthPercent < 50) currentWidthPercent = 50;
-            if (currentWidthPercent > 400) currentWidthPercent = 400;
-            applyPdfZoom();
+            // Keep compatibility with existing toolbar handlers; use the Drive viewer's zoom UI.
+            const frame = document.getElementById('pdfFrame');
+            if (frame && frame.contentWindow) frame.focus();
         }
-
         function resetZoom() {
-            currentWidthPercent = 100;
+            const frame = document.getElementById('pdfFrame');
+            if (frame && frame.contentWindow) frame.focus();
             const viewport = document.getElementById('pdfViewport');
             if (viewport) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
-            const stage = document.getElementById('pdfStage');
-            const frame = document.getElementById('pdfFrame');
-            if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
-            if (frame) {
-                frame.style.width = '100%';
-                frame.style.height = '100%';
-                frame.style.transform = 'none';
-                if (activePdfViewerUrl) frame.src = buildNativePdfUrl(activePdfViewerUrl, 100);
-            }
         }
 
         document.getElementById('pdfFrame').addEventListener('load', () => {
             const frame = document.getElementById('pdfFrame');
-            if (frame && activePdfViewerUrl) {
+            if (frame) {
                 frame.style.width = '100%';
                 frame.style.height = '100%';
             }
