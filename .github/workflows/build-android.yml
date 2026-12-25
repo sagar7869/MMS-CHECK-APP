@@ -14,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -21,7 +22,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -47,22 +48,46 @@ jobs:
       - name: Generate Android project and sync web app
         run: npm run android:build
 
-      - name: Build installable Android APK
+      - name: Build debug APK
         working-directory: android
         run: |
           chmod +x ./gradlew
           ./gradlew clean assembleDebug
 
-      - name: Verify and prepare APK
+      - name: Inspect APK manifest and alignment
         run: |
+          set -e
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          INPUT_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          echo "===== APK BADGING / PACKAGE / SDK ====="
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
+          echo "===== ZIP ALIGNMENT ====="
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          echo "===== APK SIGNATURE ====="
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          echo "===== APK ARCHIVE ====="
+          unzip -t "$APK" | tail -n 2
+          echo "===== APK SIZE ====="
+          ls -lh "$APK"
+
+      - name: Test APK installation on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm list packages | grep "com.solarsquare.structureportal"
+
+      - name: Prepare release APK
+        run: |
           mkdir -p release
-          test -s "$INPUT_APK"
-          cp "$INPUT_APK" release/SolarSquare-Structure-Portal.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs release/SolarSquare-Structure-Portal.apk
-          unzip -t release/SolarSquare-Structure-Portal.apk | tail -n 2
-          ls -lh release/SolarSquare-Structure-Portal.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SolarSquare-Structure-Portal.apk
+          test -s release/SolarSquare-Structure-Portal.apk
 
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
