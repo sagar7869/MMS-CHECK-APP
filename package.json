@@ -1,0 +1,17 @@
+{
+  "name": "solarsquare-structure-design-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper build for SolarSquare Structure Design Portal",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.js",
+    "android:build": "npm run prepare:web && npx cap add android && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
