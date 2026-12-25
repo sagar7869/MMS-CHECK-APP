@@ -672,6 +672,41 @@
             div.footer strong { font-size: 13px; }
             div.footer .copyright { font-size: 12px; }
         }
+    
+        /* MOBILE / ANDROID SAFE TOP SPACING AND TOUCH-FRIENDLY SEARCH */
+        html { min-height: 100%; }
+        body {
+            padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 14px));
+            padding-left: max(10px, env(safe-area-inset-left, 0px));
+            padding-right: max(10px, env(safe-area-inset-right, 0px));
+        }
+        @media (max-width: 640px) {
+            body {
+                padding-top: max(28px, calc(env(safe-area-inset-top, 0px) + 16px));
+                padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+            }
+            .container { min-height: calc(100dvh - 44px); }
+            .header-card {
+                margin-top: 2px;
+                padding: 14px 13px;
+                gap: 9px;
+                align-items: center;
+            }
+            .header-card .header-title { flex: 1 1 100%; }
+            .header-card h2 { font-size: 15px; line-height: 1.3; }
+            .header-card p { font-size: 10px; }
+            .header-download { margin-left: 0; align-self: flex-start; }
+            .search-card { padding: 11px; }
+            .search-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+            .search-group { width: 100%; min-width: 0; }
+            .search-row > div:last-child { display: flex; width: 100%; gap: 8px; }
+            .search-row > div:last-child button { flex: 1 1 0; min-width: 0; min-height: 44px; }
+            select, input { min-height: 46px; font-size: 14px; }
+            .autocomplete-items { max-height: min(42vh, 300px); }
+            .autocomplete-items div { min-height: 42px; display: flex; align-items: center; }
+            .msg-box { padding: 16px 12px; overflow-wrap: anywhere; }
+        }
+
     </style>
 </head>
 <body>
@@ -968,6 +1003,10 @@
                     opt.textContent = key;
                     selectDropdown.appendChild(opt);
                 });
+                let bracingOpt = document.createElement('option');
+                bracingOpt.value = 'Bracing';
+                bracingOpt.textContent = 'Bracing';
+                selectDropdown.appendChild(bracingOpt);
                 let kitOpt = document.createElement('option');
                 kitOpt.value = 'Kitting';
                 kitOpt.textContent = 'Kitting Sets';
@@ -1506,18 +1545,30 @@
                 try {
                     if (!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                     
-                    const { data, error } = await supabaseClient
+                    // Try an exact match first, then a case-insensitive exact match.
+                    // This keeps item-code lookup reliable when mobile keyboards change letter case.
+                    let lookup = await supabaseClient
                         .from(tableName)
                         .select('*')
-                        .eq('item_code', query);
+                        .eq('item_code', query)
+                        .limit(1);
 
+                    if (!lookup.error && (!lookup.data || lookup.data.length === 0)) {
+                        lookup = await supabaseClient
+                            .from(tableName)
+                            .select('*')
+                            .ilike('item_code', query)
+                            .limit(1);
+                    }
+
+                    const { data, error } = lookup;
                     if (error) {
-                        msgBox.innerHTML = '<span class="error">⚠️ Error: ' + error.message + '</span>';
+                        msgBox.innerHTML = '<span class="error">⚠️ Data load failed (' + tableName + '): ' + error.message + '</span>';
                         return;
                     }
 
                     if (!data || data.length === 0) {
-                        msgBox.innerHTML = '<span class="error">⚠️ Item "' + rawQuery + '" (Resolved: ' + query + ') not found in ' + category + '!</span>';
+                        msgBox.innerHTML = '<span class="error">⚠️ "' + rawQuery + '" (Code: ' + query + ') was not found in ' + category + '. Please check category and item code.</span>';
                         return;
                     }
 
