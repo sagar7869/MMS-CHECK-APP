@@ -558,27 +558,42 @@
             frame.src = embedUrl;
         }
 
+        function applyPdfZoom() {
+            const frame = document.getElementById('pdfFrame');
+            const viewport = document.getElementById('pdfViewport');
+            if (!frame || !viewport) return;
+
+            const scale = currentWidthPercent / 100;
+            // Resize the iframe's actual layout box (not CSS-transform it).
+            // This makes the viewport's scroll area grow with the PDF on desktop and mobile.
+            frame.style.transform = 'none';
+            frame.style.transformOrigin = 'top left';
+            frame.style.width = Math.max(1, Math.round(viewport.clientWidth * scale)) + 'px';
+            frame.style.height = Math.max(1, Math.round(viewport.clientHeight * scale)) + 'px';
+            frame.style.maxWidth = 'none';
+            frame.style.flex = '0 0 auto';
+
+            if (scale === 1) {
+                viewport.scrollLeft = 0;
+                viewport.scrollTop = 0;
+            }
+        }
+
         function zoomPdf(amount) {
             currentWidthPercent += amount;
             if (currentWidthPercent < 100) currentWidthPercent = 100;
             if (currentWidthPercent > 350) currentWidthPercent = 350;
-
-            const frame = document.getElementById('pdfFrame');
-            // Scale from the top-left so zoom never pushes the drawing off the right edge.
-            frame.style.width = '100%';
-            frame.style.height = '100%';
-            frame.style.transformOrigin = 'top left';
-            frame.style.transform = 'scale(' + (currentWidthPercent / 100) + ')';
+            applyPdfZoom();
         }
 
         function resetZoom() {
             currentWidthPercent = 100;
-            const frame = document.getElementById('pdfFrame');
-            frame.style.width = '100%';
-            frame.style.height = '100%';
-            frame.style.transform = 'none';
-            frame.style.transformOrigin = 'top left';
+            applyPdfZoom();
         }
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('pdfFrame')?.getAttribute('src')) applyPdfZoom();
+        });
 
         function resetOldViews() {
             if (isFullscreenMode) toggleFullscreen();
