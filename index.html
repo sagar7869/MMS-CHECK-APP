@@ -183,16 +183,20 @@
             position: relative;
             width: 100%;
             flex: 1;
+            min-width: 0;
+            min-height: 0;
             overflow: auto;
             background: #262626;
             -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
         }
         iframe { 
             width: 100%; 
             height: 100%; 
             border: none; 
             display: block; 
-            background: #fff; 
+            background: #fff;
+            transform-origin: top left;
         }
 
         /* KITTING VIEW */
@@ -403,6 +407,7 @@
             'columns': ["COLU-1620", "COLU-1820", "COLU-2611", "COLU-2612", "COLU-2613", "COLU-2621", "COLU-2622", "COLU-2623", "COLU-2811", "COLU-2812", "COLU-2813", "COLU-2821", "COLU-2822", "COLU-2823", "COLU-3611", "COLU-3612", "COLU-3613", "COLU-3621", "COLU-3622", "COLU-3623", "COLU-3811", "COLU-3812", "COLU-3813", "COLU-3821", "COLU-3822", "COLU-3823"],
             'purline': ["PURL-0011", "PURL-0012", "PURL-0022", "PURL-0023", "PURL-0024", "PURL-0042", "P2L", "P2M", "P2H", "P3L", "P3M", "P3H"],
             'la': ["EALA-0031", "EALA-0032", "EALA-0038", "EALA-0046"],
+            'bracing': ["BRAC-0029"],
             'jointer': ["RAFT-0331", "RAFT-0332"]
         };
 
@@ -462,6 +467,15 @@
                     selectDropdown.appendChild(option);
                 });
 
+                // Bracing is displayed separately; its existing record is read from the LA table.
+                tableMapping['Bracing'] = 'la';
+                if (!Array.from(selectDropdown.options).some(option => option.value === 'Bracing')) {
+                    let bracingOption = document.createElement('option');
+                    bracingOption.value = 'Bracing';
+                    bracingOption.textContent = 'Bracing';
+                    selectDropdown.appendChild(bracingOption);
+                }
+
                 let kitOption = document.createElement('option');
                 kitOption.value = 'Kitting';
                 kitOption.textContent = 'Kitting Sets';
@@ -469,7 +483,7 @@
 
                 msgBox.innerHTML = 'Select a category and type any code, prefix or shortcut to view specifications.';
             } catch (err) {
-                tableMapping = { 'Rafter': 'rafter', 'Columns': 'columns', 'Purline': 'purline', 'LA': 'la', 'Jointer': 'jointer' };
+                tableMapping = { 'Rafter': 'rafter', 'Columns': 'columns', 'Purline': 'purline', 'LA': 'la', 'Bracing': 'la', 'Jointer': 'jointer' };
                 selectDropdown.innerHTML = '<option value="" disabled selected>Select Item</option>';
                 for (let key in tableMapping) {
                     let opt = document.createElement('option');
@@ -547,17 +561,22 @@
             currentWidthPercent += amount;
             if (currentWidthPercent < 100) currentWidthPercent = 100;
             if (currentWidthPercent > 350) currentWidthPercent = 350;
-            
-            let frame = document.getElementById('pdfFrame');
-            frame.style.width = currentWidthPercent + '%';
-            frame.style.height = currentWidthPercent + '%';
+
+            const frame = document.getElementById('pdfFrame');
+            // Scale from the top-left so zoom never pushes the drawing off the right edge.
+            frame.style.width = '100%';
+            frame.style.height = '100%';
+            frame.style.transformOrigin = 'top left';
+            frame.style.transform = 'scale(' + (currentWidthPercent / 100) + ')';
         }
 
         function resetZoom() {
             currentWidthPercent = 100;
-            let frame = document.getElementById('pdfFrame');
+            const frame = document.getElementById('pdfFrame');
             frame.style.width = '100%';
             frame.style.height = '100%';
+            frame.style.transform = 'none';
+            frame.style.transformOrigin = 'top left';
         }
 
         function resetOldViews() {
@@ -591,10 +610,24 @@
                 const { data, error } = await supabaseClient.from(tableName).select('item_code');
                 if (error || !data || data.length === 0) return fallbackMasterCodes[tableName] || [];
                 let codes = data.map(row => row.item_code).filter(Boolean);
+                // BRAC-0029 appears under Bracing, not LA, in the category picker.
+                codes = category === 'Bracing'
+                    ? codes.filter(code => String(code).toUpperCase().startsWith('BRAC-'))
+                    : category === 'LA'
+                        ? codes.filter(code => !String(code).toUpperCase().startsWith('BRAC-'))
+                        : codes;
+                if (category === 'Bracing' && !codes.some(code => String(code).toUpperCase() === 'BRAC-0029')) {
+                    codes.push('BRAC-0029');
+                }
                 masterCache[category] = codes;
                 return codes;
             } catch (err) {
-                return fallbackMasterCodes[tableName] || [];
+                let fallbackCodes = fallbackMasterCodes[tableName] || [];
+                return category === 'Bracing'
+                    ? fallbackCodes.filter(code => String(code).toUpperCase().startsWith('BRAC-')).concat('BRAC-0029')
+                    : category === 'LA'
+                        ? fallbackCodes.filter(code => !String(code).toUpperCase().startsWith('BRAC-'))
+                        : fallbackCodes;
             }
         }
 
