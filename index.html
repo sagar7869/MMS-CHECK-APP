@@ -719,6 +719,35 @@
             .msg-box { padding: 16px 12px; overflow-wrap: anywhere; }
         }
 
+
+        /* FINAL SEARCH + DRAWING VIEW COMPACT LAYOUT */
+        .search-card { padding:12px !important; margin-bottom:10px !important; border-radius:12px !important; box-shadow:0 2px 6px rgba(0,0,0,.06) !important; }
+        .search-row { display:flex !important; flex-direction:row !important; align-items:flex-end !important; flex-wrap:wrap !important; gap:8px !important; }
+        .search-row .search-group { flex:1 1 180px !important; min-width:140px !important; width:auto !important; }
+        .search-row .search-group[style*="0.9"] { flex:.9 1 180px !important; }
+        .search-row .search-group[style*="1.6"] { flex:1.6 1 240px !important; }
+        .search-row label { margin-bottom:4px !important; font-size:10px !important; letter-spacing:.5px !important; }
+        .search-row select,.search-row input { min-height:40px !important; height:40px !important; padding:8px 11px !important; font-size:13px !important; border-radius:8px !important; }
+        .search-row > div:last-child { display:flex !important; flex:0 0 auto !important; width:auto !important; gap:6px !important; }
+        .search-row > div:last-child button { flex:0 0 auto !important; min-width:76px !important; min-height:40px !important; height:40px !important; padding:0 12px !important; }
+        .search-group { position:relative; }
+        .autocomplete-items { position:absolute !important; top:calc(100% + 2px) !important; left:0 !important; right:0 !important; z-index:10050 !important; max-height:min(46vh,340px) !important; overflow-x:hidden !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch !important; overscroll-behavior:contain !important; touch-action:pan-y !important; border-radius:0 0 9px 9px !important; margin-top:0 !important; box-shadow:0 10px 24px rgba(22,46,73,.18) !important; }
+        .autocomplete-items div { min-height:38px; padding:9px 11px !important; line-height:1.35 !important; display:flex; align-items:center; }
+        .pdf-wrapper { height:64vh !important; min-height:360px !important; max-height:760px; }
+        #pdfCanvasHost { padding:6px !important; }
+        @media (max-width:640px) {
+            .search-card { padding:10px !important; }
+            .search-row { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:8px !important; }
+            .search-row .search-group { width:100% !important; min-width:0 !important; }
+            .search-row > div:last-child { width:100% !important; display:flex !important; gap:8px !important; }
+            .search-row > div:last-child button { flex:1 1 0 !important; min-width:0 !important; min-height:40px !important; height:40px !important; }
+            .search-row select,.search-row input { min-height:42px !important; height:42px !important; font-size:14px !important; }
+            .autocomplete-items { max-height:min(48vh,320px) !important; overflow-y:auto !important; }
+            .autocomplete-items div { min-height:40px; }
+            .pdf-wrapper { height:60vh !important; min-height:320px !important; max-height:620px !important; }
+            .pdf-toolbar { min-height:42px !important; padding:5px 7px !important; gap:5px !important; flex-wrap:nowrap !important; }
+        }
+
     </style>
 </head>
 <body>
