@@ -1393,11 +1393,13 @@
                     const loadingTask = window.pdfjsLib.getDocument({
                         url: fetchUrl,
                         withCredentials: false,
+                        // Use byte-range loading instead of starting a full-file streaming response.
+                        // PDF.js still requests every byte needed for the requested page.
                         disableRange: false,
-                        // Allow PDF.js to stream bytes and render the first page as soon as possible.
-                        disableStream: false,
-                        disableAutoFetch: false,
-                        rangeChunkSize: 256 * 1024
+                        disableStream: true,
+                        // Prioritize the visible page; do not prefetch the rest of the PDF in the background.
+                        disableAutoFetch: true,
+                        rangeChunkSize: 64 * 1024
                     });
                     loadingTask.onProgress = ({ loaded }) => {
                         if (loadSequence === pdfLoadSequence && !pdfDoc) {
